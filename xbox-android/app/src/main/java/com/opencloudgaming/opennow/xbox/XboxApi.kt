@@ -124,7 +124,7 @@ internal object XboxApi {
 
     private data class ShelfResult(val title: String, val ids: List<String>)
 
-    private suspend fun hydrate(
+    internal suspend fun hydrate(
         ids: List<String>,
         market: String,
         language: String,
@@ -183,18 +183,29 @@ internal object XboxApi {
         }
         if (inputs.isEmpty()) inputs.add("controller")
 
+        val screenshots = mutableListOf<String>()
+        product.optJSONArray("Screenshots")?.let { array ->
+            for (index in 0 until array.length()) {
+                val raw = array.optJSONObject(index)?.optString("URL").orEmpty().trim()
+                if (raw.startsWith("//")) screenshots.add("https:$raw") else if (raw.isNotEmpty()) screenshots.add(raw)
+            }
+        }
+
         return XboxTitle(
             productId = productId,
             title = text("ProductTitle"),
             publisher = text("PublisherName"),
+            developer = text("DeveloperName"),
             description = text("ProductDescription"),
             shortDescription = text("ProductDescriptionShort"),
             posterUrl = image("Image_Poster"),
             heroUrl = image("Image_Hero"),
             tileUrl = image("Image_Tile"),
+            screenshots = screenshots,
             inputs = inputs,
             categories = strings("Categories"),
             rating = text("ContentRating"),
+            releaseDate = text("OriginalReleaseDate"),
             cloudPlayable = strings("AvailablePlatforms").any { it.equals("XCloud", true) },
         )
     }
@@ -410,14 +421,17 @@ internal data class XboxTitle(
     val productId: String,
     val title: String,
     val publisher: String,
+    val developer: String,
     val description: String,
     val shortDescription: String,
     val posterUrl: String,
     val heroUrl: String,
     val tileUrl: String,
+    val screenshots: List<String>,
     val inputs: List<String>,
     val categories: List<String>,
     val rating: String,
+    val releaseDate: String,
     val cloudPlayable: Boolean,
 )
 
