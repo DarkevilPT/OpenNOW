@@ -1,9 +1,14 @@
 package com.opencloudgaming.opennow.xboxone.ui
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.net.Uri
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextUtils
@@ -16,15 +21,21 @@ import android.view.inputmethod.EditorInfo
 import android.widget.Button
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.opencloudgaming.opennow.xboxone.api.CloudTitle
 import com.opencloudgaming.opennow.xboxone.api.XCloudApiClient
 import com.opencloudgaming.opennow.xboxone.auth.AuthRepository
+import com.opencloudgaming.opennow.xboxone.auth.DeviceCodeResponse
 import com.opencloudgaming.opennow.xboxone.auth.XCloudSessionAuth
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -65,6 +76,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var authPanel: LinearLayout
     private lateinit var authCodeText: TextView
     private lateinit var authHintText: TextView
+    private lateinit var authStatusText: TextView
+    private lateinit var authButtonsRow: LinearLayout
+    private lateinit var authRetryBtn: Button
+    private var pendingDeviceCode: DeviceCodeResponse? = null
     private lateinit var recyclerView: RecyclerView
     private lateinit var footerHint: TextView
 
@@ -91,7 +106,7 @@ class MainActivity : AppCompatActivity() {
         rootLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.parseColor("#0F1117"))
-            setPadding(dp(36), dp(20), dp(36), dp(16))
+            setPadding(edgePadding(), dp(16), edgePadding(), dp(12))
         }
 
         // Top dark-glass header bar
@@ -111,7 +126,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         val appTitle = TextView(this).apply {
-            text = "●  xCloud Native"
+            text = "●  XboxONE"
             textSize = 20f
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.parseColor("#10B981"))
@@ -122,7 +137,11 @@ class MainActivity : AppCompatActivity() {
             text = "   Initializing..."
             textSize = 13.5f
             setTextColor(Color.parseColor("#94A3B8"))
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            )
+            minWidth = dp(150)
         }
         topBar.addView(headerStatus)
 
@@ -144,7 +163,12 @@ class MainActivity : AppCompatActivity() {
         }
         topBar.addView(signOutBtn)
 
-        rootLayout.addView(topBar)
+        rootLayout.addView(
+            HorizontalScrollView(this).apply {
+                isHorizontalScrollBarEnabled = false
+                addView(topBar)
+            },
+        )
 
         // Search + Filter row
         searchBarRow = LinearLayout(this).apply {
@@ -196,7 +220,7 @@ class MainActivity : AppCompatActivity() {
 
         rootLayout.addView(searchBarRow)
 
-        // Device Code Auth Panel (polished centered card)
+        // Device Code Auth Panel: centred card, scrollable on short screens, copy + open buttons
         authPanel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
@@ -207,6 +231,22 @@ class MainActivity : AppCompatActivity() {
             )
             visibility = View.GONE
         }
+        val authScroll = ScrollView(this).apply {
+            isFillViewport = true
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT,
+            )
+        }
+        val authCardWrap = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(8), dp(8), dp(8), dp(8))
+        }
+        val cardWidth = minOf(
+            resources.displayMetrics.widthPixels - 2 * edgePadding(),
+            dp(560),
+        )
         val authCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
@@ -215,30 +255,59 @@ class MainActivity : AppCompatActivity() {
                 setColor(Color.parseColor("#141923"))
                 setStroke(dp(1), Color.parseColor("#10B981"))
             }
-            setPadding(dp(44), dp(30), dp(44), dp(30))
+            setPadding(dp(24), dp(24), dp(24), dp(24))
+            layoutParams = LinearLayout.LayoutParams(cardWidth, ViewGroup.LayoutParams.WRAP_CONTENT)
         }
         authHintText = TextView(this).apply {
-            text = "1. Open microsoft.com/devicelogin on your phone or Mac\n2. Enter this code:"
-            textSize = 18f
+            text = "Sign in with your Microsoft account:\n1. Tap Open login page\n2. Enter the code on that page\n3. Come back to this app"
+            textSize = 15f
             setTextColor(Color.parseColor("#CBD5E1"))
             gravity = Gravity.CENTER
         }
         authCodeText = TextView(this).apply {
             text = "--------"
-            textSize = 52f
+            textSize = 40f
             setTypeface(Typeface.MONOSPACE, Typeface.BOLD)
             setTextColor(Color.parseColor("#34D399"))
-            setPadding(0, dp(18), 0, dp(8))
+            setPadding(0, dp(16), 0, dp(10))
+            gravity = Gravity.CENTER
+            setTextIsSelectable(true)
+        }
+        authStatusText = TextView(this).apply {
+            text = ""
+            textSize = 13f
+            setTextColor(Color.parseColor("#94A3B8"))
             gravity = Gravity.CENTER
         }
+        authButtonsRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            ).apply { topMargin = dp(14) }
+        }
+        val authOpenBtn = makeTopButton("Open login page") { openLoginPage() }
+        val authCopyBtn = makeTopButton("Copy code") { copyCode() }
+        authRetryBtn = makeTopButton("New code") { startAuthFlow() }.apply {
+            visibility = View.GONE
+        }
+        authButtonsRow.addView(authOpenBtn)
+        authButtonsRow.addView(authCopyBtn)
+        authButtonsRow.addView(authRetryBtn)
+
         authCard.addView(authHintText)
         authCard.addView(authCodeText)
-        authPanel.addView(authCard)
+        authCard.addView(authStatusText)
+        authCard.addView(authButtonsRow)
+        authCardWrap.addView(authCard)
+        authScroll.addView(authCardWrap)
+        authPanel.addView(authScroll)
         rootLayout.addView(authPanel)
 
         // Game Grid
         recyclerView = RecyclerView(this).apply {
-            layoutManager = GridLayoutManager(this@MainActivity, 4)
+            layoutManager = GridLayoutManager(this@MainActivity, gridSpanCount())
             adapter = titleAdapter
             itemAnimator = null // Avoid focus jumps & extra frames on 32-bit ARM
             layoutParams = LinearLayout.LayoutParams(
@@ -261,6 +330,50 @@ class MainActivity : AppCompatActivity() {
         rootLayout.addView(footerHint)
 
         setContentView(rootLayout)
+        ViewCompat.setOnApplyWindowInsetsListener(rootLayout) { view, insets ->
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
+            )
+            view.setPadding(
+                edgePadding() + bars.left,
+                dp(16) + bars.top,
+                edgePadding() + bars.right,
+                dp(12) + bars.bottom,
+            )
+            insets
+        }
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        (recyclerView.layoutManager as? GridLayoutManager)?.spanCount = gridSpanCount()
+    }
+
+    /** Phone portrait gets two columns, a tablet or a TV gets more. */
+    private fun gridSpanCount(): Int {
+        val metrics = resources.displayMetrics
+        val widthDp = metrics.widthPixels / metrics.density
+        val cardDp = if (widthDp < 600) 150 else 190
+        return (widthDp / cardDp).toInt().coerceIn(2, 6)
+    }
+
+    private fun edgePadding(): Int {
+        val widthDp = resources.displayMetrics.widthPixels / resources.displayMetrics.density
+        return if (widthDp < 600) dp(14) else dp(32)
+    }
+
+    private fun openLoginPage() {
+        val uri = pendingDeviceCode?.verificationUri?.takeIf { it.isNotBlank() }
+            ?: "https://microsoft.com/devicelogin"
+        runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(uri))) }
+            .onFailure { Toast.makeText(this, "No browser could open $uri", Toast.LENGTH_SHORT).show() }
+    }
+
+    private fun copyCode() {
+        val code = pendingDeviceCode?.userCode ?: return
+        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        clipboard?.setPrimaryClip(ClipData.newPlainText("Xbox sign-in code", code))
+        Toast.makeText(this, "Code copied", Toast.LENGTH_SHORT).show()
     }
 
     private fun startAuthFlow() {
@@ -283,20 +396,32 @@ class MainActivity : AppCompatActivity() {
             }
 
             try {
-                headerStatus.text = "  •  Requesting Microsoft Device Code..."
-                val dc = authRepo.startDeviceCodeAuth()
+                headerStatus.text = "  •  Requesting Microsoft sign-in code..."
                 authPanel.visibility = View.VISIBLE
-                authHintText.text = "Open ${dc.verificationUri} on your Mac or phone and enter:"
+                authCodeText.text = "…"
+                authStatusText.text = "Contacting Microsoft…"
+                authRetryBtn.visibility = View.GONE
+
+                val dc = authRepo.startDeviceCodeAuth()
+                pendingDeviceCode = dc
+                authHintText.text =
+                    "Sign in with your Microsoft account:\n1. Tap Open login page\n2. Enter the code on that page\n3. Come back to this app"
                 authCodeText.text = dc.userCode
-                headerStatus.text = "  •  Waiting for browser approval..."
+                authStatusText.text = "Waiting for approval… the app signs in by itself."
+                headerStatus.text = "  •  Waiting for approval…"
 
                 val auth = authRepo.pollDeviceCodeAndLogin(dc)
+                authStatusText.text = "Approved — syncing your library…"
+                headerStatus.text = "  •  Signed in, syncing library…"
                 onAuthenticated(auth)
             } catch (e: Exception) {
-                headerStatus.text = "  •  Auth error: ${e.message}"
+                headerStatus.text = "  •  Sign-in failed"
                 authPanel.visibility = View.VISIBLE
-                authCodeText.text = "ERROR"
-                authHintText.text = "${e.message}\nPress Sign Out / Retry to request a new code."
+                authHintText.text = "Sign-in could not complete."
+                authCodeText.text = "—"
+                authStatusText.text = e.message ?: "Unknown error"
+                authRetryBtn.visibility = View.VISIBLE
+                pendingDeviceCode = null
             }
         }
     }
@@ -324,7 +449,12 @@ class MainActivity : AppCompatActivity() {
             footerHint.visibility = View.VISIBLE
             applyLibraryFilter(keepFocus = false)
         } catch (e: Exception) {
-            headerStatus.text = "  •  Failed loading titles: ${e.message}"
+            headerStatus.text = "  •  Failed loading titles"
+            authPanel.visibility = View.VISIBLE
+            authHintText.text = "Signed in, but the library did not load."
+            authCodeText.text = "—"
+            authStatusText.text = e.message ?: "Unknown error"
+            authRetryBtn.visibility = View.VISIBLE
         }
     }
 

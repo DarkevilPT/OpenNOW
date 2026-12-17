@@ -3,6 +3,9 @@
         <item name="android:windowBackground">#0F1117</item>
         <item name="android:colorBackground">#0F1117</item>
         <item name="android:textColor">#F1F5F9</item>
+        <item name="android:statusBarColor">#0F1117</item>
+        <item name="android:navigationBarColor">#0F1117</item>
+        <item name="android:windowLightStatusBar">false</item>
     </style>
 
     <style name="StreamTheme" parent="Theme.AppCompat.NoActionBar">

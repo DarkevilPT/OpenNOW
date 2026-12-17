@@ -49,3 +49,16 @@ on a TV — sign in once, browse covers, press Play, controller in hand. See `TH
 
 Not affiliated with Microsoft or Xbox. You sign in with your own account and play what your
 subscription includes.
+
+## Phones and tablets
+
+The library and the sign-in card adapt to the screen: no orientation lock on the library, a
+responsive cover grid (two columns on a phone in portrait, more on a tablet or a TV), edge padding
+that follows the density class, system-bar insets honoured, a scrollable sign-in card that keeps
+the code readable, and a top bar that scrolls instead of clipping when the screen is narrow. Only
+the stream itself stays landscape, because games do.
+
+Sign-in is self-service: **Open login page** launches `microsoft.com/link` in the browser, **Copy
+code** puts the code on the clipboard (the code text is selectable too), and **New code** requests
+another one when the first expires. Once the code is approved the app notices by itself, says
+"Approved — syncing your library…" and loads the catalog.
