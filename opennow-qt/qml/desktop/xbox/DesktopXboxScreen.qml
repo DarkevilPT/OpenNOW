@@ -456,21 +456,21 @@ FocusScope {
     DesktopXboxSignIn {
         id: signInPanel
         anchors.fill: parent
-        xbox: xbox
+        xbox: root.xbox
         z: 20
     }
 
     DesktopXboxSettingsSheet {
         id: settingsSheet
         anchors.fill: parent
-        xbox: xbox
+        xbox: root.xbox
         z: 20
     }
 
     DesktopXboxDetail {
         id: detail
         anchors.fill: parent
-        xbox: xbox
+        xbox: root.xbox
         z: 18
         onPlayRequested: productId => root.xbox.launchTitle(productId)
         onSettingsRequested: settingsSheet.open()
