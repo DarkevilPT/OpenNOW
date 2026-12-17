@@ -18,22 +18,29 @@ up in the phone launcher and on Android TV home screens.
 Microsoft's device-code flow is the passwordless equivalent of the NVIDIA device login the shell
 already uses:
 
-1. The activity requests a device code from `https://login.microsoftonline.com/consumers/oauth2/v2.0/devicecode`.
-2. The code and verification URL are shown in the sign-in dialog (`microsoft.com/link`).
-3. While the dialog is open the activity polls the token endpoint for the delegated refresh token.
-4. The refresh token is exchanged for an Xbox Live user token, then an XSTS token, then the
-   gamertag profile resolved from `profile.xboxlive.com`.
+1. The activity requests a device code from `https://login.live.com/oauth20_connect.srf` with the
+   Xbox client id and the `service::user.auth.xboxlive.com::MBI_SSL` scope.
+2. The code and verification URL are shown in the sign-in dialog (`microsoft.com/link`), where it
+   can be copied or opened directly.
+3. While the dialog is open the activity polls `oauth20_token.srf`, which answers
+   `authorization_pending` until the code is approved in the browser.
+4. The approved Microsoft access token is exchanged at `user.auth.xboxlive.com/user/authenticate`
+   (`RpsTicket: d=<token>`) for an Xbox user token. XSTS rejects the raw MSA token, so this step is
+   required before `xsts.auth.xboxlive.com/xsts/authorize`.
+5. The XSTS token resolves the gamertag through `profile.xboxlive.com`.
 
 Tokens are stored in `SharedPreferences` (`XboxSessionStore`). Signing out clears the store; nothing
 else on the device is touched.
 
 ## Catalog
 
-The catalog is fetched with the XSTS authorization header against
-`https://catalog.gamepass.com/sigls/v3` using the `CFQ7TTC0KFWW` (console) SIGL, hydrated in
-batches through `displaycatalog.mp.microsoft.com` product lookups, and searched with the
-autosuggest endpoint. Only the fields the UI renders are materialised: title, publisher, art
-(poster/hero/box), product id, launch slug, and playable state.
+Shelves are fetched with `https://catalog.gamepass.com/sigls/v3?id=<sigl>`, where `id` must be the
+published shelf GUID — the friendly keys (`most-popular`, `all-games`, …) are rejected with
+`400 The value 'most-popular' is not valid`. The response carries the shelf metadata entry followed
+by `{"id": "<productId>"}` entries. Titles are hydrated in batches of 20 through
+`catalog.gamepass.com/v3/products` and searched with the autosuggest endpoint. Only the fields the
+UI renders are materialised: title, publisher, art (poster/hero/tile), product id, launch slug,
+supported inputs, and whether the product is cloud playable.
 
 ## Playback
 

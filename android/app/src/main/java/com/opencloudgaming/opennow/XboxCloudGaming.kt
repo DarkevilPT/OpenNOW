@@ -35,13 +35,14 @@ internal object XboxApi {
     private const val PLAYER = "https://play.xbox.com"
     private const val MS_CV = "Vv/EvHKpi6ljo23Os1JK1+.0"
 
+    /** SIGL ids the web player requests for its shelves; the label is shell copy. */
     internal val galleries = listOf(
-        XboxGallery("most-popular", "Most popular"),
-        XboxGallery("all-games", "All cloud games"),
-        XboxGallery("recently-added", "Recently added"),
-        XboxGallery("leaving-soon", "Leaving soon"),
-        XboxGallery("touch", "Touch controls"),
-        XboxGallery("native-mkb", "Keyboard and mouse"),
+        XboxGallery("most-popular", "e7590b22-e299-44db-ae22-25c61405454c", "Most popular"),
+        XboxGallery("all-games", "29a81209-df6f-41fd-a528-2ae6b91f719c", "All cloud games"),
+        XboxGallery("recently-added", "44a55037-770f-4bbf-bde5-a9fa27dba1da", "Recently added"),
+        XboxGallery("leaving-soon", "393f05bf-e596-4ef6-9487-6d4fa0eab987", "Leaving soon"),
+        XboxGallery("touch", "9c86f07a-f3e8-45ad-82a0-a1f759597059", "Touch controls"),
+        XboxGallery("native-mkb", "8fa264dd-124f-4af3-97e8-596fcdf4b486", "Keyboard and mouse"),
     )
 
     private val json = Json { ignoreUnknownKeys = true }
@@ -54,13 +55,13 @@ internal object XboxApi {
     }
 
     internal suspend fun fetchGallery(
-        gallery: String,
+        gallery: XboxGallery,
         market: String,
         language: String,
         page: Int,
         pageSize: Int,
     ): XboxPage = withContext(Dispatchers.IO) {
-        val ids = galleryIds(gallery, market, language)
+        val ids = galleryIds(gallery.sigl, market, language)
         val start = (page.coerceAtLeast(0) * pageSize).coerceAtMost(ids.size)
         val slice = ids.subList(start, (start + pageSize).coerceAtMost(ids.size))
         val titles = hydrate(slice, market, language)
@@ -96,8 +97,8 @@ internal object XboxApi {
             hydrate(ids.take(40), market, language).filter { it.cloudPlayable }
         }
 
-    private fun galleryIds(gallery: String, market: String, language: String): List<String> {
-        val url = "$CATALOG/sigls/v3?id=$gallery&market=$market&language=$language" +
+    private fun galleryIds(sigl: String, market: String, language: String): List<String> {
+        val url = "$CATALOG/sigls/v3?id=$sigl&market=$market&language=$language" +
             "&subscriptionContext=none&platformContext=PC"
         val body = getJson(url) ?: return emptyList()
         return body.jsonArray.mapNotNull { entry ->
@@ -228,15 +229,29 @@ internal object XboxApi {
                 .header("Accept", "application/json")
                 .post(form)
                 .build()
-            val body = client.newCall(request).execute().use { response ->
-                json.parseToJsonElement(response.body.string()).jsonObject
+            val raw = runCatching {
+                client.newCall(request).execute().use { it.body.string() }
+            }.getOrElse { failure ->
+                return@withContext PollResult.Failed(
+                    failure.message ?: "Could not reach Microsoft sign-in.",
+                )
             }
+            val body = runCatching { json.parseToJsonElement(raw).jsonObject }.getOrNull()
+                ?: return@withContext PollResult.Failed("Microsoft sign-in answered unexpectedly.")
             val accessToken = body["access_token"]?.jsonPrimitive?.content
                 ?: return@withContext when (body["error"]?.jsonPrimitive?.content) {
                     "authorization_pending", "slow_down" -> PollResult.Pending
-                    "expired_token", "code_expired" -> PollResult.Failed("The sign-in code expired.")
-                    "authorization_declined" -> PollResult.Failed("The sign-in was declined.")
-                    else -> PollResult.Failed("Microsoft sign-in failed.")
+                    "expired_token", "code_expired" ->
+                        PollResult.Failed("The sign-in code expired. Start the sign-in again.")
+                    "authorization_declined" ->
+                        PollResult.Failed("The sign-in was declined in the browser.")
+                    "invalid_grant" ->
+                        PollResult.Failed("Microsoft rejected the sign-in code. Start again.")
+                    else -> PollResult.Failed(
+                        body["error_description"]?.jsonPrimitive?.content
+                            ?.substringBefore(" Trace ID")
+                            ?: "Microsoft sign-in failed.",
+                    )
                 }
             val refreshToken = body["refresh_token"]?.jsonPrimitive?.content.orEmpty()
             runCatching { completeLogin(accessToken, refreshToken) }
@@ -247,10 +262,33 @@ internal object XboxApi {
         }
 
     private fun completeLogin(accessToken: String, refreshToken: String): XboxAccount {
+        // The Microsoft access token is a ticket for user.auth.xboxlive.com, not for XSTS. Swap it
+        // for an Xbox user token first; XSTS rejects the raw MSA token.
+        val userAuthBody = buildJsonObject {
+            put("RelyingParty", "http://auth.xboxlive.com")
+            put("TokenType", "JWT")
+            put("Properties", buildJsonObject {
+                put("AuthMethod", "RPS")
+                put("SiteName", "user.auth.xboxlive.com")
+                put("RpsTicket", "d=$accessToken")
+            })
+        }.toString().toRequestBody("application/json".toMediaType())
+        val userAuthRequest = Request.Builder()
+            .url("https://user.auth.xboxlive.com/user/authenticate")
+            .header("x-xbl-contract-version", "1")
+            .header("Accept", "application/json")
+            .post(userAuthBody)
+            .build()
+        val userAuth = client.newCall(userAuthRequest).execute().use { response ->
+            json.parseToJsonElement(response.body.string()).jsonObject
+        }
+        val userToken = userAuth["Token"]?.jsonPrimitive?.content
+            ?: error("Xbox Live did not accept the Microsoft sign-in.")
+
         val xstsBody = buildJsonObject {
             put("Properties", buildJsonObject {
                 put("SandboxId", "RETAIL")
-                put("UserTokens", JsonArray(listOf(JsonPrimitive(accessToken))))
+                put("UserTokens", JsonArray(listOf(JsonPrimitive(userToken))))
             })
             put("RelyingParty", "http://xboxlive.com")
             put("TokenType", "JWT")
@@ -320,7 +358,7 @@ internal object XboxApi {
         title.title.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-').ifEmpty { title.productId.lowercase() }
 }
 
-internal data class XboxGallery(val key: String, val label: String)
+internal data class XboxGallery(val key: String, val sigl: String, val label: String)
 
 internal data class XboxTitle(
     val productId: String,
