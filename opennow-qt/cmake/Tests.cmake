@@ -108,6 +108,12 @@ if(BUILD_TESTING)
         --smoke-queue-selector --reduced-motion)
     set_tests_properties(qml-queue-selector PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 15)
+    qt_add_executable(opennow-xboxstate-tests tests/tst_xboxstate.cpp)
+    target_link_libraries(opennow-xboxstate-tests PRIVATE Qt6::QuickTest Qt6::Quick)
+    add_test(NAME opennow-xboxstate-tests COMMAND opennow-xboxstate-tests
+        -input "${CMAKE_CURRENT_SOURCE_DIR}/tests/xbox")
+    set_tests_properties(opennow-xboxstate-tests PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 30)
     qt_add_executable(opennow-hevchelp-tests tests/tst_hevchelp.cpp)
     target_link_libraries(opennow-hevchelp-tests PRIVATE Qt6::QuickTest Qt6::Quick)
     target_compile_definitions(opennow-hevchelp-tests PRIVATE

@@ -36,6 +36,7 @@ mod streamer;
 mod thanks;
 mod updater;
 mod version;
+mod xbox;
 
 use fs2::FileExt;
 use gfn::GfnService;
@@ -73,6 +74,7 @@ struct AppCore {
     analytics: Arc<analytics::AnalyticsService>,
     pending_reports_retried: AtomicBool,
     bug_reports: bug_reports::BugReporter,
+    xbox: xbox::XboxService,
 }
 
 fn main() {
@@ -161,6 +163,7 @@ fn run() -> Result<(), String> {
         ),
         pending_reports_retried: AtomicBool::new(false),
         bug_reports: bug_reports::BugReporter::default(),
+        xbox: xbox::XboxService::new(&data_dir).map_err(|error| error.message)?,
     });
     if !reporting_enabled(&core) {
         core.analytics.wipe();
@@ -501,7 +504,7 @@ fn dispatch(
                 ));
             }
             Ok((
-                json!({"protocolVersion":PROTOCOL_VERSION, "coreVersion":version::APPLICATION_VERSION, "capabilities":["settings", "gfn.deviceAuth", "gfn.providers", "gfn.publicCatalog", "catalog.storePages.v1", "catalog.libraryPages.v1", "catalog.metadata.v1", "account.syncObservation.v1", "account.mutations.scoped.v1", "account.pushInvalidation.v1", "catalog.languages.v1", "queue.servers.v1", "auth.accountPicker.v1", "catalog.storeLocal.v2", "session.adReportIdentity.v1", "gfn.accountLibrary", "gfn.regions", "gfn.subscription", "gfn.cloudmatch", "sessionProxy", "session.terminalCleanup.v1", "session.allocationSettlement.v1", "catalogArtworkCache.v1", "nativeStreamer.v7", "nativeStreamer.ownedNvstNegotiation", "nativeStreamer.dynamicSurface", "nativeStreamer.acceptanceEvidence", "liveAcceptance.v1", "osCredentialStore", "electronAccountMigration", "redactedDiagnostics", "mediaLibrary", "githubUpdateDiscovery", "discordRpc", "feedback", "bugReports", "automaticBugReports.v2", "social.capabilitySurface"]}),
+                json!({"protocolVersion":PROTOCOL_VERSION, "coreVersion":version::APPLICATION_VERSION, "capabilities":["settings", "gfn.deviceAuth", "gfn.providers", "gfn.publicCatalog", "catalog.storePages.v1", "catalog.libraryPages.v1", "catalog.metadata.v1", "account.syncObservation.v1", "account.mutations.scoped.v1", "account.pushInvalidation.v1", "catalog.languages.v1", "queue.servers.v1", "auth.accountPicker.v1", "catalog.storeLocal.v2", "session.adReportIdentity.v1", "gfn.accountLibrary", "gfn.regions", "gfn.subscription", "gfn.cloudmatch", "sessionProxy", "session.terminalCleanup.v1", "session.allocationSettlement.v1", "catalogArtworkCache.v1", "nativeStreamer.v7", "nativeStreamer.ownedNvstNegotiation", "nativeStreamer.dynamicSurface", "nativeStreamer.acceptanceEvidence", "liveAcceptance.v1", "osCredentialStore", "electronAccountMigration", "redactedDiagnostics", "mediaLibrary", "githubUpdateDiscovery", "discordRpc", "feedback", "bugReports", "automaticBugReports.v2", "social.capabilitySurface", "xbox.cloudGaming.v1"]}),
                 None,
             ))
         }
@@ -559,6 +562,85 @@ fn dispatch(
                 }
             })
         }
+        "xbox.galleries.list" => core
+            .xbox
+            .galleries()
+            .map(|value| (value, None))
+            .map_err(gfn_error),
+        "xbox.catalog.gallery" => core
+            .xbox
+            .gallery(params)
+            .map(|value| (value, None))
+            .map_err(gfn_error),
+        "xbox.catalog.title" => core
+            .xbox
+            .title(params)
+            .map(|value| (value, None))
+            .map_err(gfn_error),
+        "xbox.catalog.search" => core
+            .xbox
+            .search(params)
+            .map(|value| (value, None))
+            .map_err(gfn_error),
+        "xbox.auth.start" => core
+            .xbox
+            .sign_in_start()
+            .map(|value| (value, None))
+            .map_err(gfn_error),
+        "xbox.auth.poll" => core
+            .xbox
+            .sign_in_poll()
+            .map(|value| {
+                let signed_in = value.get("status").and_then(Value::as_str) == Some("signed-in");
+                let event = signed_in.then(|| {
+                    value
+                        .get("account")
+                        .cloned()
+                        .unwrap_or_else(|| json!({"signedIn": true}))
+                });
+                (value, event.map(|payload| ("xbox.auth.changed", payload)))
+            })
+            .map_err(gfn_error),
+        "xbox.auth.cancel" => core
+            .xbox
+            .sign_in_cancel()
+            .map(|value| (value, None))
+            .map_err(gfn_error),
+        "xbox.auth.session" => core
+            .xbox
+            .session()
+            .map(|value| (value, None))
+            .map_err(gfn_error),
+        "xbox.auth.refresh" => core
+            .xbox
+            .refresh_account()
+            .map(|value| (value, None))
+            .map_err(gfn_error),
+        "xbox.auth.signOut" => core
+            .xbox
+            .sign_out()
+            .map(|value| (value, None))
+            .map_err(gfn_error),
+        "xbox.settings.get" => core
+            .xbox
+            .settings_value()
+            .map(|value| (json!({"settings": value}), None))
+            .map_err(gfn_error),
+        "xbox.settings.set" => core
+            .xbox
+            .update_settings(params)
+            .map(|value| (value.clone(), Some(("xbox.settings.changed", value))))
+            .map_err(gfn_error),
+        "xbox.settings.reset" => core
+            .xbox
+            .reset_settings()
+            .map(|value| (value.clone(), Some(("xbox.settings.changed", value))))
+            .map_err(gfn_error),
+        "xbox.launch.describe" => core
+            .xbox
+            .launch(params)
+            .map(|value| (value, None))
+            .map_err(gfn_error),
         "auth.providers.list" => core
             .gfn
             .providers()

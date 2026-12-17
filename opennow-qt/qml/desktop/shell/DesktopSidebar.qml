@@ -38,6 +38,7 @@ FocusScope {
         { route: "home", icon: "desktop-nav-home.svg", name: qsTr("Home") },
         { route: "library", icon: "desktop-nav-library.svg", name: qsTr("Library") },
         { route: "store", icon: "desktop-nav-store.svg", name: qsTr("Store") },
+        { route: "xbox", icon: "store-xbox.svg", name: qsTr("Xbox") },
         { route: "friends", icon: "desktop-nav-friends.svg", name: qsTr("Friends") },
         { route: "settings", icon: "desktop-nav-settings.svg", name: qsTr("Settings") }
     ]

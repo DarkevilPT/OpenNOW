@@ -25,8 +25,11 @@ FocusScope {
             contentRoute = requestedContentRoute
     }
     readonly property bool profileRouteVisible: route === "accounts" || route === "profile-pin"
+    // The Xbox surface is usable without a GeForce NOW account, so it must not
+    // be hidden behind the NVIDIA sign-in wall.
+    readonly property bool xboxRoute: route === "xbox"
     readonly property bool signInVisible: !profileRouteVisible && !ShellStore.authRestorePending
-        && (!ShellStore.signedIn || route === "sign-in")
+        && !xboxRoute && (!ShellStore.signedIn || route === "sign-in")
     readonly property bool sessionStartingVisible: !signInVisible
         && (route === "inserting" || (streamVisible && !desktopStream.videoReady))
     readonly property bool streamVisible: !signInVisible && route === "stream"
@@ -36,6 +39,7 @@ FocusScope {
     readonly property bool shellVisible: !profileRouteVisible && !signInVisible && !sessionStartingVisible && !streamVisible
 
     function titleForRoute(value) {
+        if (value === "xbox") return qsTr("Xbox Cloud Gaming")
         if (value === "library" || value === "game-detail") return qsTr("Library")
         if (value === "store") return qsTr("Store")
         if (value === "friends") return qsTr("Friends")
@@ -43,6 +47,7 @@ FocusScope {
         return qsTr("Home")
     }
     function subtitleForRoute(value) {
+        if (value === "xbox") return qsTr("Cloud gaming")
         if ((value === "library" && ShellStore.catalogInitialLoading)
             || (value === "store" && ShellStore.storeInitialLoading)) return ""
         if (value === "library" || value === "game-detail") return qsTr("%1 games").arg(ShellStore.catalogTotalCount || ShellStore.catalogGames.length)
@@ -82,11 +87,17 @@ FocusScope {
             pageLoader.item.selectedSection = root.settingsSection(value === "updates" ? "settings-updates" : value)
     }
     function contentForRoute(value) {
+        if (value === "xbox") return xboxComponent
         if (value === "store") return storeComponent
         if (value === "friends") return friendsComponent
         if (value.indexOf("settings") === 0 || value === "controllers") return settingsComponent
         if (value === "library" || value === "game-detail") return libraryComponent
         return homeComponent
+    }
+    function openXboxLaunch(launch) {
+        if (!launch || !launch.url)
+            return
+        AppController.openExternalUrl(String(launch.url))
     }
     function toggleConsoleMode() {
         ShellStore.requestConsoleSurface(!DesktopTokens.consoleModeTargetOn(Window.window))
@@ -370,6 +381,15 @@ FocusScope {
             onClaimRequested: games => ShellStore.accessibilityMessage = qsTr("Claim request prepared for %1 games").arg(games.length)
             onSearchRequested: shell.forceActiveFocus()
             onMessageRequested: message => ShellStore.accessibilityMessage = message
+        }
+    }
+    Component {
+        id: xboxComponent
+        DesktopXboxScreen {
+            active: root.route === "xbox"
+            searchText: root.searchText
+            onLaunchRequested: launch => root.openXboxLaunch(launch)
+            onRouteRequested: route => root.openRoute(route)
         }
     }
     Component { id: friendsComponent; DesktopFriendsScreen {} }

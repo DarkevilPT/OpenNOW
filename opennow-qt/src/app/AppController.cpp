@@ -667,6 +667,7 @@ const QStringList &AppController::routes()
         u"game-accounts"_s,
         u"persistent-storage"_s,
         u"media"_s,
+        u"xbox"_s,
         u"diagnostics"_s,
         u"updates"_s,
         u"feedback"_s,

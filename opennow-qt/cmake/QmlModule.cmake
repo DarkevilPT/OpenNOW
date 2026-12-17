@@ -368,6 +368,10 @@ qt_add_qml_module(opennow-qt
         qml/desktop/stream/DesktopStreamStats.qml
         qml/desktop/stream/DesktopStreamToast.qml
         qml/desktop/stream/DesktopStreamToasts.qml
+        qml/desktop/xbox/DesktopXboxDetail.qml
+        qml/desktop/xbox/DesktopXboxScreen.qml
+        qml/desktop/xbox/DesktopXboxSettingsSheet.qml
+        qml/desktop/xbox/DesktopXboxSignIn.qml
         qml/desktop/updates/DesktopUpdateChip.qml
         qml/desktop/updates/DesktopUpdateHeadline.qml
         qml/desktop/updates/DesktopUpdatePanel.qml
@@ -408,6 +412,7 @@ qt_add_qml_module(opennow-qt
         qml/state/BackgroundStreamState.qml
         qml/state/ConnectionHealthState.qml
         qml/state/settings/OnboardingState.qml
+        qml/state/xbox/XboxState.qml
         qml/theme/Theme.qml
     RESOURCES
         ${OPENNOW_CONTROLLER_ICON_FILES}

@@ -118,7 +118,7 @@ FocusScope {
                 height: DesktopTokens.controlHeight
                 leftPadding: DesktopTokens.px(34); rightPadding: DesktopTokens.px(34); topPadding: 0; bottomPadding: 0
                 color: DesktopTokens.textBody
-                placeholderText: root.route === "friends" ? qsTr("Search friends") : root.route === "store" ? qsTr("Search the store") : qsTr("Search your library")
+                placeholderText: root.route === "friends" ? qsTr("Search friends") : root.route === "store" ? qsTr("Search the store") : root.route === "xbox" ? qsTr("Search Xbox Cloud Gaming") : qsTr("Search your library")
                 placeholderTextColor: DesktopTokens.textMuted
                 font.family: DesktopTokens.bodyFont; font.pixelSize: DesktopTokens.bodySize; font.weight: Font.DemiBold
                 text: root.searchText
