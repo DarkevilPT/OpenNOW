@@ -79,3 +79,15 @@ The standalone app also carries the surface's own settings (accent, card size, p
 storefront region and language, catalog reload, player mode, sign out), local favourites with a
 Favourites shelf and page, and an in-app WebView player so a launch behaves like play.xbox.com
 without leaving the app.
+
+## The site hosted as an app
+
+`xbox-webapp/` packages `https://play.xbox.com/` itself: WebView with JavaScript, DOM storage,
+persistent cookies, media playback without a gesture, a user agent without `; wv`, and HTML5
+fullscreen. Everything the site offers — sign-in, catalog, library, cloud session, touch controls —
+comes from the site, so there is no second catalog/auth implementation to drift. Native additions
+are limited to back navigation, keep-screen-on in fullscreen, an offline retry card, and a menu
+(reload, home, open in browser, desktop site, clear data and sign out).
+
+Known limit: Android's WebView has no Gamepad API, so physical controllers do not reach the page;
+touch controls do. See `xbox-webapp/README.md`.
