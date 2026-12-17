@@ -74,3 +74,8 @@ the Play handoff. It reuses the OpenNOW design tokens (palette, Inter typography
 search) with Xbox green as the accent, and packages as `com.opencloudgaming.opennow.xbox` so it
 installs beside the full app. Use it to iterate on the Xbox screen without rebuilding the GeForce
 NOW shell and its native runtime. See `xbox-android/README.md`.
+
+The standalone app also carries the surface's own settings (accent, card size, poster titles,
+storefront region and language, catalog reload, player mode, sign out), local favourites with a
+Favourites shelf and page, and an in-app WebView player so a launch behaves like play.xbox.com
+without leaving the app.

@@ -47,3 +47,34 @@ codec, DRM, and region handling with the platform that supports it.
 ## Fonts
 
 Inter Variable, SIL Open Font License 1.1. See `Inter-OFL-1.1.txt`.
+
+## Settings
+
+Only options the standalone surface can honour are listed; streamer-only preferences from the full
+app (codec, latency overlay, controller mapping, recording, stream quality) are absent rather than
+shown disabled.
+
+| Setting | Effect |
+| --- | --- |
+| Accent colour | Xbox green, OpenNOW mint, Lime, Violet, Coral — recolours buttons, focus and highlights |
+| Card size | Compact / Comfortable / Large — poster width in rails and the grid's adaptive column width |
+| Show titles on posters | Draws the game name over the poster art |
+| Region | Storefront market for catalog requests (`Automatic` follows the device locale) |
+| Catalog language | Shelf titles and product copy language |
+| Reload catalog | Re-fetches every shelf with the current storefront |
+| Open games in | In the app (WebView player) or in the browser |
+| Sign out | Forgets the stored Xbox refresh token |
+
+## Favourites
+
+The heart on a poster (or the Favourite button in a game page) stores the product id locally. A
+Favourites shelf appears at the top of the home screen and the heart in the top bar opens the full
+list, which re-hydrates from the catalog so art and metadata stay current.
+
+## Playing
+
+`Play` opens the Xbox web player inside the app (`XboxPlayerActivity`): WebView with JavaScript,
+persistent cookies, media playback without a user gesture, and landscape fullscreen via
+`WebChromeClient`. The Microsoft sign-in inside that view is entered once; afterwards launches
+behave like play.xbox.com. Set the player mode to `In the browser` to hand the link to Chrome or the
+Xbox app instead.
