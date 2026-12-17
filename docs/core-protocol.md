@@ -2052,3 +2052,48 @@ stale/error status, saved IDs absent from metadata, and local fallback choices
 remain distinguishable. Language and profile edits serialize per key and become
 selected only after persistence succeeds; older failures cannot roll back a
 newer successful edit. These local settings operations do not restart media.
+
+## Xbox Cloud Gaming (`xbox.cloudGaming.v1`)
+
+Xbox Cloud Gaming is an additive provider surface carried by the same shell/core
+connection. It never enters the GeForce NOW auth, allocation, or streamer paths:
+no `session.*` or `streamer.*` method changes, and the native streamer ABI is
+untouched.
+
+The core owns the Microsoft device sign-in, the signed-in Xbox profile, the
+public Game Pass cloud catalog, Xbox player settings, and the launch descriptor.
+The shell never receives a token: `xbox.auth.poll`, `xbox.auth.session`, and
+`xbox.auth.refresh` return a public account view (`signedIn`, `userId`,
+`gamertag`, `gamerpic`, `gamerscore`, `accountTier`, `signedInAt`) and the
+refresh token stays in `<data dir>/xbox-session.json` with mode `0600`.
+
+| Method | Result |
+|---|---|
+| `xbox.galleries.list` | `{galleries:[{key,label}]}` |
+| `xbox.catalog.gallery({gallery,page,pageSize})` | one page of hydrated titles |
+| `xbox.catalog.title({productId})` | `{market,language,title,playerSlug}` |
+| `xbox.catalog.search({query})` | cloud-only search results |
+| `xbox.auth.start` | `{status:"pending",signIn:{userCode,verificationUri,expiresInSeconds,intervalSeconds}}` |
+| `xbox.auth.poll` | pending plus `retryAfterMs`, or `{status:"signed-in",account}` |
+| `xbox.auth.cancel` | `{cancelled:true}` |
+| `xbox.auth.session` | public account view or `{signedIn:false}` |
+| `xbox.auth.refresh` | `{status:"signed-in",account}` |
+| `xbox.auth.signOut` | `{signedIn:false}` |
+| `xbox.settings.get` | `{settings}` |
+| `xbox.settings.set({settings})` | `{settings,changed}` |
+| `xbox.settings.reset` | `{settings}` |
+| `xbox.launch.describe({productId})` | `{launch}` with a validated play.xbox.com deep link |
+
+`xbox.auth.poll` publishes `xbox.auth.changed`; `xbox.settings.set` and
+`xbox.settings.reset` publish `xbox.settings.changed`.
+
+The core paces device-code polling: a poll inside the issued interval returns
+`retryAfterMs` without a network request, and `slow_down` widens the interval.
+Catalog answers are cached for ten minutes (shelves) and six hours (products,
+capped at 1024 entries). The HTTP client resolves nothing the shell supplies,
+and the player origin is a core constant, so no catalog or auth answer can
+redirect the shell to another host.
+
+The launch descriptor's `flags` object is the player-facing projection of the
+stored settings. Details and the full settings table are in
+[docs/xbox-cloud-gaming.md](xbox-cloud-gaming.md).

@@ -484,6 +484,15 @@ FocusScope {
                             enabled: ShellStore.ready && ShellStore.selectedProvider !== null
                             onClicked: { root.qrRequested = true; ShellStore.startDeviceLogin(root.selectedProvider.idpId || "", root.staySignedIn) }
                         }
+                        AuthButton {
+                            objectName: "signInXboxSurface"
+                            width: parent.width
+                            quiet: true
+                            glyph: "store-xbox.svg"
+                            glyphSize: DesktopTokens.px(14)
+                            text: qsTr("Play with Xbox Cloud Gaming")
+                            onClicked: AppController.navigate("xbox")
+                        }
                         Rectangle {
                             objectName: "signInBugReportNotice"
                             width: parent.width

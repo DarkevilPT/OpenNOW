@@ -4,6 +4,7 @@ import "catalog"
 import "settings"
 import "account"
 import "reporting"
+import "xbox"
 
 QtObject {
     id: root
@@ -20,6 +21,12 @@ QtObject {
         nativeRuntimeReady: root.nativeRuntimeReady
         onAudioMuteRequested: muted => root.sendNativeCommand("setAudioMuted", {muted: muted})
         onReminderRequested: root.backgroundStreamReminderRequested()
+    }
+    // Xbox Cloud Gaming keeps its catalog, sign-in poll, and settings for the
+    // whole app session so navigating away never resets a pending sign-in.
+    property XboxState xboxOwnerState: XboxState {
+        coreClient: CoreClient
+        ready: root.ready
     }
     property CatalogState catalogOwnerState: CatalogState {
         id: catalogOwner
