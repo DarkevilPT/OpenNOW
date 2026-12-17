@@ -91,3 +91,18 @@ are limited to back navigation, keep-screen-on in fullscreen, an offline retry c
 
 Known limit: Android's WebView has no Gamepad API, so physical controllers do not reach the page;
 touch controls do. See `xbox-webapp/README.md`.
+
+## XboxONE — the native client
+
+`xboxone/` is a WebView-free Android client for Xbox Cloud Gaming, built the way LunaONE serves
+Amazon Luna: Microsoft device-code sign-in, the cloud library, and a native WebRTC stream rendered
+onto a `SurfaceView` with a low-latency hardware decoder, native controller input over xCloud's
+binary DataChannel, rumble, and a telemetry HUD.
+
+It starts from [xcloud-tv-native](https://github.com/Leryud/xcloud-tv-native) (MIT), rebranded and
+restructured to `com.opencloudgaming.opennow.xboxone`; see `xboxone/THIRD_PARTY_NOTICES.md`.
+Android 11+ (`miniSdk 30`), arm64-v8a and armeabi-v7a.
+
+This is the only path to real controller support, because Android's WebView does not implement the
+Gamepad API. The hosted-site app (`xbox-webapp/`) stays the reliable fallback when a native session
+misbehaves on a given device.
