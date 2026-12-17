@@ -67,14 +67,20 @@ internal object XboxApi {
         page: Int,
         pageSize: Int,
     ): XboxPage = withContext(Dispatchers.IO) {
-        var ids = shelfIds(gallery.sigl, market, language)
-        if (ids.isEmpty() && market != "US") {
-            ids = shelfIds(gallery.sigl, "US", "en-US")
+        var shelf = shelfIds(gallery.sigl, market, language)
+        if (shelf.ids.isEmpty() && market != "US") {
+            shelf = shelfIds(gallery.sigl, "US", "en-US")
         }
+        val ids = shelf.ids
         val start = (page.coerceAtLeast(0) * pageSize).coerceAtMost(ids.size)
         val slice = ids.subList(start, (start + pageSize).coerceAtMost(ids.size))
         val titles = hydrate(slice, market, language)
-        XboxPage(titles = titles, total = ids.size, hasMore = start + pageSize < ids.size)
+        XboxPage(
+            titles = titles,
+            total = ids.size,
+            hasMore = start + pageSize < ids.size,
+            title = shelf.title.ifBlank { gallery.label },
+        )
     }
 
     internal suspend fun search(query: String, market: String, language: String): List<XboxTitle> =
@@ -97,17 +103,26 @@ internal object XboxApi {
             hydrate(ids.take(40), market, language).filter { it.cloudPlayable }
         }
 
-    private fun shelfIds(sigl: String, market: String, language: String): List<String> {
+    /** The catalog localizes the shelf title in the same answer that lists its products. */
+    private fun shelfIds(sigl: String, market: String, language: String): ShelfResult {
         val url = "$CATALOG/sigls/v3?id=$sigl&market=$market&language=$language" +
             "&subscriptionContext=none&platformContext=PC"
-        val body = getJsonArray(url) ?: return emptyList()
+        val body = getJsonArray(url) ?: return ShelfResult("", emptyList())
         val ids = mutableListOf<String>()
+        var title = ""
         for (i in 0 until body.length()) {
-            val id = body.optJSONObject(i)?.optString("id").orEmpty().trim()
-            if (id.isNotEmpty() && id !in ids) ids.add(id)
+            val entry = body.optJSONObject(i) ?: continue
+            val id = entry.optString("id").trim()
+            if (id.isNotEmpty()) {
+                if (id !in ids) ids.add(id)
+            } else if (title.isBlank()) {
+                title = entry.optString("title").trim()
+            }
         }
-        return ids
+        return ShelfResult(title, ids)
     }
+
+    private data class ShelfResult(val title: String, val ids: List<String>)
 
     private suspend fun hydrate(
         ids: List<String>,
@@ -406,7 +421,12 @@ internal data class XboxTitle(
     val cloudPlayable: Boolean,
 )
 
-internal data class XboxPage(val titles: List<XboxTitle>, val total: Int, val hasMore: Boolean)
+internal data class XboxPage(
+    val titles: List<XboxTitle>,
+    val total: Int,
+    val hasMore: Boolean,
+    val title: String,
+)
 
 internal data class XboxDeviceLogin(
     val userCode: String,
