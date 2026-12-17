@@ -105,6 +105,7 @@ internal fun XboxApp() {
 
     var shelves by remember { mutableStateOf<Map<String, List<XboxTitle>>>(emptyMap()) }
     val shelfLoading = remember { mutableStateMapOf<String, Boolean>() }
+    val shelfTitles = remember { mutableStateMapOf<String, String>() }
     var loadError by remember { mutableStateOf<String?>(null) }
     var query by remember { mutableStateOf("") }
     var searchResults by remember { mutableStateOf<List<XboxTitle>>(emptyList()) }
@@ -123,6 +124,7 @@ internal fun XboxApp() {
             runCatching { XboxApi.fetchGallery(gallery, market, language, 0, 30) }
                 .onSuccess { page ->
                     shelves = shelves + (gallery.key to page.titles)
+                    if (page.title.isNotBlank()) shelfTitles[gallery.key] = page.title
                     loadError = null
                 }
                 .onFailure { failure ->
@@ -257,7 +259,7 @@ internal fun XboxApp() {
                     XboxGrid(
                         titles = shelves[gallery.key].orEmpty(),
                         searching = shelfLoading[gallery.key] == true,
-                        header = gallery.label,
+                        header = shelfTitles[gallery.key] ?: gallery.label,
                         onBack = { openShelf = null },
                         onOpen = { detail = DetailState(it) },
                     )
@@ -265,6 +267,7 @@ internal fun XboxApp() {
 
                 else -> XboxHome(
                     shelves = shelves,
+                    shelfTitles = shelfTitles,
                     loadingKeys = shelfLoading.filterValues { it }.keys,
                     error = loadError,
                     onOpen = { detail = DetailState(it) },
@@ -486,6 +489,7 @@ private fun XboxSearchField(
 @Composable
 private fun XboxHome(
     shelves: Map<String, List<XboxTitle>>,
+    shelfTitles: Map<String, String>,
     loadingKeys: Set<String>,
     error: String?,
     onOpen: (XboxTitle) -> Unit,
@@ -531,6 +535,7 @@ private fun XboxHome(
             if (titles.isEmpty() && !loading) return@items
             XboxShelf(
                 gallery = gallery,
+                label = shelfTitles[gallery.key] ?: gallery.label,
                 titles = titles,
                 loading = loading,
                 onOpen = onOpen,
@@ -604,6 +609,7 @@ private fun XboxHero(title: XboxTitle, onPlay: () -> Unit, onDetails: () -> Unit
 @Composable
 private fun XboxShelf(
     gallery: XboxGallery,
+    label: String,
     titles: List<XboxTitle>,
     loading: Boolean,
     onOpen: (XboxTitle) -> Unit,
@@ -617,7 +623,7 @@ private fun XboxShelf(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = gallery.label,
+                text = label,
                 color = OpenNowPalette.TextPrimary,
                 style = MaterialTheme.typography.titleLarge,
                 maxLines = 1,
