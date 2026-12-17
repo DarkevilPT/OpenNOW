@@ -66,3 +66,11 @@ The debug APK lands in `android/app/build/outputs/apk/debug/app-debug.apk` and i
 debug key, so it cannot upgrade a release install (same `applicationId`, different signature).
 For a side-by-side test build, add `applicationIdSuffix = ".xboxtest"` to the `debug` build type in
 `android/app/build.gradle.kts` and register the matching package in `google-services.json`.
+
+## Standalone test build
+
+`xbox-android/` is a self-contained Gradle project with only this surface: catalog, sign-in, and
+the Play handoff. It reuses the OpenNOW design tokens (palette, Inter typography, shelves, pill
+search) with Xbox green as the accent, and packages as `com.opencloudgaming.opennow.xbox` so it
+installs beside the full app. Use it to iterate on the Xbox screen without rebuilding the GeForce
+NOW shell and its native runtime. See `xbox-android/README.md`.
