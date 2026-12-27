@@ -1079,6 +1079,9 @@ private fun OpenNowAppContent(
                         onUpload = viewModel::uploadDiagnosticShare,
                         onDismiss = viewModel::dismissDiagnosticShare,
                     )
+                    if (shouldShowSnowfall(state.page)) {
+                        SnowfallOverlay(Modifier.fillMaxSize())
+                    }
                 }
             }
         }
