@@ -74,7 +74,3 @@ pub fn update(mut state: State, msg: Msg) -> State {
     }
     state
 }
-
-pub fn main() -> u8 {
-    0
-}

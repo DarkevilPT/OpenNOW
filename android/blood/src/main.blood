@@ -1,0 +1,69 @@
+namespace opennow_android_blood
+
+struct App {
+    state: State = State {}
+}
+
+fn draw(s: App, mut v: ui.View<Msg>) {
+    let theme = ui.Theme.dark()
+    let root = v.style(ui.Style { bg: .Some(theme.bg), pad: ui.Insets.all(28.0) })
+    let title = v.style(ui.Style { font: ui.Font.sized(24.0, ui.FACE_SEMIBOLD), color: .Some(theme.text) })
+    let body = v.style(ui.Style { color: .Some(theme.muted) })
+    v.col("root", ui.Box { h: .Fill, gap: 18.0, style: root }) { mut v =>
+        v.text("title", "OpenNOW Blood", title)
+        let status = if s.state.signed_in {
+            "Signed in"
+        } else {
+            "Sign in to continue"
+        }
+        v.text("body", status, body)
+        v.text("status", "Blood Android runtime active.", body)
+    }
+}
+
+fn on(mut s: App, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> from {} {
+    s.state = update(mut s.state, msg)
+    move cmds
+}
+
+@export("blood_android_open")
+pub fn android_open(_snapshot: [u8]) -> u64 {
+    1u64
+}
+
+@export("blood_android_close")
+pub fn android_close(handle: u64) -> bool {
+    handle == 1u64
+}
+
+@export("blood_android_event")
+pub fn android_event(
+    handle: u64,
+    kind: u32,
+    mods: u32,
+    a: i32,
+    b: i32,
+    now_ns: u64,
+    reduce_motion: bool,
+    text: [u8],
+) -> u32 needs { ui.WindowHost } {
+    let _ = (mods, a, b, reduce_motion, text)
+    if handle != 1u64 { return 0u32 }
+    let app = App {}
+    let surface = ui.android.Surface.new<Msg>(64u64, ui.tokens.Theme.Dark)
+    let ev = ui.engine.HostEvent { kind, mods, a, b, t_ns: now_ns }
+    ui.android.route_with(mut surface.inner.window, mut app, ev, draw, on)
+    if kind == ui.engine.EV_TICK {
+        let next = ui.android.Surface.new<Msg>(64u64, ui.tokens.Theme.Dark)
+        ui.android.Surface.frame_with(mut next, App {}, handle, draw)
+    }
+    1u32
+}
+
+@export("blood_android_snapshot")
+pub fn android_snapshot(handle: u64, mut out: [u8]) -> u64 {
+    let _ = out
+    if handle == 1u64 { 0u64 } else { 0u64 }
+}
+
+pub fn main() -> u8 { 0 }

@@ -1,9 +1,9 @@
 # Blood Android migration plan
 
-This is the first migration checkpoint for replacing the Android implementation
-with Blood. It is intentionally additive: the shipping Kotlin app remains the
-reference implementation until each replacement slice passes behavioral and
-device acceptance checks.
+This is the first wholesale-cutover checkpoint for replacing the Android
+implementation with Blood. The Blood runtime is now an installable beta APK;
+the old Kotlin module remains in the checkout only as a rollback/reference
+implementation while the accepted feature gaps are closed.
 
 ## Current inventory
 
@@ -45,14 +45,15 @@ change.
 
 ## Migration slices
 
-1. **State and contracts (this checkpoint).** Move navigation, authentication
+1. **State and contracts (complete for the shell checkpoint).** Move navigation, authentication
    state, provider selection, stream lifecycle and appearance preferences into
-   pure Blood. Keep the Kotlin UI consuming the existing state until the
-   contract tests cover both implementations.
-2. **Blood Android shell.** Add the official `ui.android` host, API-28 gating,
+   pure Blood.
+2. **Blood Android shell (beta checkpoint).** Add the official `ui.android` host, API-28 gating,
    edge-to-edge/insets, accessibility projection, keyboard/back handling and
-   a Blood Compose-equivalent shell. Run it beside the Kotlin shell behind a
-   development build flag.
+   a Blood Compose-equivalent shell. `:blood-runtime:assembleDebug` now builds
+   an arm64-v8a NativeActivity APK with this shell. The beta is separate from
+   the legacy application ID so it can be installed without overwriting a
+   working OpenNOW install.
 3. **Pure services.** Port DTOs, JSON, pagination, retry, catalog and
    diagnostics to Blood `http`/`std.json` with deterministic Blood tests.
 4. **Platform adapters.** Implement narrowly scoped JNI services for Keystore,
@@ -78,6 +79,27 @@ change.
 - API-24 behavior is either preserved through a supported adapter or explicitly
   removed in a versioned product decision.
 
+## Current beta build
+
+```sh
+export PATH="$HOME/.blood/bin:$PATH"
+export ANDROID_HOME="$HOME/android-sdk"
+export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/29.0.14206865"
+cd android
+./gradlew :blood-runtime:assembleDebug
+```
+
+The beta is `com.opencloudgaming.opennow.blood`, `minSdk 28`, and
+`arm64-v8a` only. The Blood compiler emits `libapp.so` into the Gradle
+`jniLibs` staging directory; Gradle then packages the real NativeActivity APK.
+There is no Java or Kotlin runtime in this module.
+
+The current shell presents the Blood-owned OpenNOW state boundary and accepts
+the Android host event ABI. Account, catalog, provider, stream, audio,
+WebRTC/NVST, Play Services, and persistence adapters are intentionally still
+feature gaps in this beta; the existing Kotlin module remains the rollback
+path until those slices land.
+
 ## Toolchain
 
 The local Blood compiler is installed by the official installer. From this
@@ -86,11 +108,11 @@ directory:
 ```sh
 export PATH="$HOME/.blood/bin:$PATH"
 cd android/blood
-blood test
+blood test --engine vm
 blood check
 blood build --dev
 ```
 
-The `android/blood` package is the first pure-Blood model slice. It is not
-wired into the shipping APK yet; wiring the Android host comes after the model
-contract and API-28 support decision are accepted by the acceptance matrix.
+`blood test --engine vm` runs the pure model tests without trying to compile
+the Android C host for the Linux build machine. The Android `cdylib` is built
+by the Gradle `blood-runtime` task with the configured NDK.
