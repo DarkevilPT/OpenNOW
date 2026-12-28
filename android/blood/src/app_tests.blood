@@ -1,0 +1,60 @@
+namespace opennow_android_blood_tests
+
+test "stream navigation requires an authenticated session" {
+    let state = opennow_android_blood.State {}
+    let next = opennow_android_blood.update(
+        mut state,
+        opennow_android_blood.Msg.Navigate(.Stream),
+    )
+    assert next.page == .Home
+    assert !next.stream_active
+}
+
+test "starting a stream enters the stream page" {
+    let state = opennow_android_blood.State {}
+    let signed_in = opennow_android_blood.update(
+        mut state,
+        opennow_android_blood.Msg.SignIn,
+    )
+    let streaming = opennow_android_blood.update(
+        mut signed_in,
+        opennow_android_blood.Msg.StartStream,
+    )
+    assert streaming.page == .Stream
+    assert streaming.stream_active
+}
+
+test "sign out always tears down the local stream state" {
+    let state = opennow_android_blood.State {}
+    let signed_in = opennow_android_blood.update(
+        mut state,
+        opennow_android_blood.Msg.SignIn,
+    )
+    let streaming = opennow_android_blood.update(
+        mut signed_in,
+        opennow_android_blood.Msg.StartStream,
+    )
+    let reset = opennow_android_blood.update(
+        mut streaming,
+        opennow_android_blood.Msg.SignOut,
+    )
+    assert reset.page == .Home
+    assert !reset.signed_in
+    assert !reset.stream_active
+}
+
+test "snow preference is local-shell state and cannot change mid-stream" {
+    let base = opennow_android_blood.State {}
+    let off = opennow_android_blood.update(mut base, opennow_android_blood.Msg.ToggleSnow)
+    assert !off.snow_enabled
+    let signed_in = opennow_android_blood.update(mut off, opennow_android_blood.Msg.SignIn)
+    let streaming = opennow_android_blood.update(
+        mut signed_in,
+        opennow_android_blood.Msg.StartStream,
+    )
+    let unchanged = opennow_android_blood.update(
+        mut streaming,
+        opennow_android_blood.Msg.ToggleSnow,
+    )
+    assert !unchanged.snow_enabled
+}

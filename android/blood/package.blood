@@ -1,0 +1,6 @@
+Package {
+    name: "opennow_android_blood"
+    version: "0.1.0"
+    entry: "opennow_android_blood.main"
+    src: "src"
+}

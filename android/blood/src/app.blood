@@ -1,0 +1,80 @@
+namespace opennow_android_blood
+
+/// The first Blood-owned boundary for the Android rewrite.
+///
+/// This model deliberately contains no Android or provider calls. It is the
+/// stable state/update contract that the Android surface, cloud services and
+/// stream transports will consume as they migrate from Kotlin.
+@derive(Copy, Eq)
+pub enum Page {
+    Home,
+    Library,
+    Settings,
+    Stream,
+}
+
+@derive(Copy, Eq)
+pub enum Provider {
+    GeforceNow,
+    Boosteroid,
+    Xbox,
+}
+
+@derive(Copy)
+pub struct State {
+    pub page: Page = .Home
+    pub provider: Provider = .GeforceNow
+    pub signed_in: bool = false
+    pub stream_active: bool = false
+    pub snow_enabled: bool = true
+}
+
+@derive(Copy, Eq)
+pub enum Msg {
+    Navigate(Page),
+    SelectProvider(Provider),
+    SignIn,
+    SignOut,
+    StartStream,
+    EndStream,
+    ToggleSnow,
+}
+
+/// Apply one user or runtime event without performing platform I/O.
+pub fn update(mut state: State, msg: Msg) -> State {
+    match msg {
+        .Navigate(page) => {
+            if page == .Stream && !state.stream_active {
+                return state
+            }
+            state.page = page
+        }
+        .SelectProvider(provider) => state.provider = provider
+        .SignIn => state.signed_in = true
+        .SignOut => {
+            state.signed_in = false
+            state.stream_active = false
+            state.page = .Home
+        }
+        .StartStream => {
+            if state.signed_in {
+                state.stream_active = true
+                state.page = .Stream
+            }
+        }
+        .EndStream => {
+            state.stream_active = false
+            state.page = .Home
+        }
+        .ToggleSnow => {
+            if !state.stream_active {
+                state.snow_enabled = !state.snow_enabled
+            }
+        }
+    }
+    state
+}
+
+pub fn main() -> u8 {
+    0
+}
