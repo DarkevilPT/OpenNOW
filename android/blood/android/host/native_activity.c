@@ -20,6 +20,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
@@ -36,6 +37,7 @@
 #include "../AndroidApp.h"
 #include "android_renderer.h"
 #include "image_store.h"
+#include "image_decode.h"
 #include "font_assets.h"
 #include "vulkan_android.h"
 
@@ -116,6 +118,10 @@ typedef struct BloodAndroidHost {
     uint32_t                    width_px;
     uint32_t                    height_px;
     float                       scale;
+    float                       inset_left_dp;
+    float                       inset_right_dp;
+    float                       inset_top_dp;
+    float                       inset_bottom_dp;
     int32_t                     active_pointer_id;
     float                       origin_x_dp;
     float                       origin_y_dp;
@@ -757,6 +763,145 @@ done:
     return ok;
 }
 
+static bool blood_android_query_window_insets(BloodAndroidHost *host, float scale) {
+    if (host == NULL || host->activity == NULL || host->activity->clazz == NULL) return false;
+    if (!(scale > 0.0f)) scale = 1.0f;
+    bool attached = false;
+    JNIEnv *env = blood_android_jni_env(host->activity, &attached);
+    if (env == NULL) return false;
+    jint px_left = 0, px_right = 0, px_top = 0, px_bottom = 0;
+    jobject window = NULL;
+    jobject decor = NULL;
+    jobject insets = NULL;
+    jobject cutout = NULL;
+    jmethodID method = blood_android_jni_method(
+        env, host->activity->clazz, "getWindow", "()Landroid/view/Window;");
+    if (method != NULL) {
+        window = (*env)->CallObjectMethod(env, host->activity->clazz, method);
+        if (blood_android_jni_clear_exception(env)) window = NULL;
+    }
+    if (window != NULL) {
+        method = blood_android_jni_method(env, window, "getDecorView", "()Landroid/view/View;");
+        if (method != NULL) {
+            decor = (*env)->CallObjectMethod(env, window, method);
+            if (blood_android_jni_clear_exception(env)) decor = NULL;
+        }
+    }
+    if (decor != NULL) {
+        method = blood_android_jni_method(
+            env, decor, "getRootWindowInsets", "()Landroid/view/WindowInsets;");
+        if (method != NULL) {
+            insets = (*env)->CallObjectMethod(env, decor, method);
+            if (blood_android_jni_clear_exception(env)) insets = NULL;
+        }
+    }
+    bool modern = false;
+    if (insets != NULL) {
+        method = blood_android_jni_method(
+            env, insets, "getInsets", "(I)Landroid/graphics/Insets;");
+        if (method != NULL) {
+            // statusBars() | navigationBars() | displayCutout() = 131 on API 30+.
+            jobject gi = (*env)->CallObjectMethod(env, insets, method, (jint)131);
+            if (blood_android_jni_clear_exception(env) || gi == NULL) {
+                gi = NULL;
+            } else {
+                jmethodID gm = blood_android_jni_method(env, gi, "getLeft", "()I");
+                if (gm != NULL) {
+                    jint v = (*env)->CallIntMethod(env, gi, gm);
+                    if (!blood_android_jni_clear_exception(env)) px_left = v;
+                }
+                gm = blood_android_jni_method(env, gi, "getTop", "()I");
+                if (gm != NULL) {
+                    jint v = (*env)->CallIntMethod(env, gi, gm);
+                    if (!blood_android_jni_clear_exception(env)) px_top = v;
+                }
+                gm = blood_android_jni_method(env, gi, "getRight", "()I");
+                if (gm != NULL) {
+                    jint v = (*env)->CallIntMethod(env, gi, gm);
+                    if (!blood_android_jni_clear_exception(env)) px_right = v;
+                }
+                gm = blood_android_jni_method(env, gi, "getBottom", "()I");
+                if (gm != NULL) {
+                    jint v = (*env)->CallIntMethod(env, gi, gm);
+                    if (!blood_android_jni_clear_exception(env)) px_bottom = v;
+                }
+                blood_android_jni_delete_local(env, gi);
+                modern = true;
+            }
+        }
+    }
+    if (insets != NULL && !modern) {
+        method = blood_android_jni_method(env, insets, "getSystemWindowInsetLeft", "()I");
+        if (method != NULL) {
+            px_left = (*env)->CallIntMethod(env, insets, method);
+            if (blood_android_jni_clear_exception(env)) px_left = 0;
+        }
+        method = blood_android_jni_method(env, insets, "getSystemWindowInsetRight", "()I");
+        if (method != NULL) {
+            px_right = (*env)->CallIntMethod(env, insets, method);
+            if (blood_android_jni_clear_exception(env)) px_right = 0;
+        }
+        method = blood_android_jni_method(env, insets, "getSystemWindowInsetTop", "()I");
+        if (method != NULL) {
+            px_top = (*env)->CallIntMethod(env, insets, method);
+            if (blood_android_jni_clear_exception(env)) px_top = 0;
+        }
+        method = blood_android_jni_method(env, insets, "getSystemWindowInsetBottom", "()I");
+        if (method != NULL) {
+            px_bottom = (*env)->CallIntMethod(env, insets, method);
+            if (blood_android_jni_clear_exception(env)) px_bottom = 0;
+        }
+        method = blood_android_jni_method(env, insets, "getDisplayCutout", "()Landroid/view/DisplayCutout;");
+        if (method != NULL) {
+            cutout = (*env)->CallObjectMethod(env, insets, method);
+            if (blood_android_jni_clear_exception(env)) cutout = NULL;
+        }
+        if (cutout != NULL) {
+            jint v = 0;
+            method = blood_android_jni_method(env, cutout, "getSafeInsetLeft", "()I");
+            if (method != NULL) {
+                v = (*env)->CallIntMethod(env, cutout, method);
+                if (blood_android_jni_clear_exception(env)) v = 0;
+                if (v > px_left) px_left = v;
+            }
+            method = blood_android_jni_method(env, cutout, "getSafeInsetRight", "()I");
+            if (method != NULL) {
+                v = (*env)->CallIntMethod(env, cutout, method);
+                if (blood_android_jni_clear_exception(env)) v = 0;
+                if (v > px_right) px_right = v;
+            }
+            method = blood_android_jni_method(env, cutout, "getSafeInsetTop", "()I");
+            if (method != NULL) {
+                v = (*env)->CallIntMethod(env, cutout, method);
+                if (blood_android_jni_clear_exception(env)) v = 0;
+                if (v > px_top) px_top = v;
+            }
+            method = blood_android_jni_method(env, cutout, "getSafeInsetBottom", "()I");
+            if (method != NULL) {
+                v = (*env)->CallIntMethod(env, cutout, method);
+                if (blood_android_jni_clear_exception(env)) v = 0;
+                if (v > px_bottom) px_bottom = v;
+            }
+        }
+    }
+    blood_android_jni_delete_local(env, cutout);
+    blood_android_jni_delete_local(env, insets);
+    blood_android_jni_delete_local(env, decor);
+    blood_android_jni_delete_local(env, window);
+    if (attached) (void)(*host->activity->vm)->DetachCurrentThread(host->activity->vm);
+    float left = (float)(px_left > 0 ? px_left : 0) / scale;
+    float right = (float)(px_right > 0 ? px_right : 0) / scale;
+    float top = (float)(px_top > 0 ? px_top : 0) / scale;
+    float bottom = (float)(px_bottom > 0 ? px_bottom : 0) / scale;
+    bool changed = host->inset_left_dp != left || host->inset_right_dp != right ||
+                   host->inset_top_dp != top || host->inset_bottom_dp != bottom;
+    host->inset_left_dp = left;
+    host->inset_right_dp = right;
+    host->inset_top_dp = top;
+    host->inset_bottom_dp = bottom;
+    return changed;
+}
+
 // Caller must hold a pin on `host`. Returns true if hide ran, show succeeded, or a re-entrant
 // keyboard lifecycle/trigger transition occurred during the call (`keyboard_show_seq` changed),
 // or false if nothing ran or a show request was rejected with no newer transition.
@@ -1049,6 +1194,7 @@ static void blood_android_configure_window_pinned(BloodAndroidHost *host, bool f
     uint32_t w_px = (uint32_t)w_i;
     uint32_t h_px = (uint32_t)h_i;
     float scale = blood_android_read_scale(host->config);
+    bool insets_changed = blood_android_query_window_insets(host, scale);
 
     if (host->handle == 0uLL) {
         uint8_t *ss = host->saved_state;
@@ -1228,7 +1374,7 @@ static void blood_android_configure_window_pinned(BloodAndroidHost *host, bool f
         goto done;
     }
 
-    bool changed = !host->configured ||
+    bool changed = !host->configured || insets_changed ||
                    host->width_px != w_px ||
                    host->height_px != h_px ||
                    host->scale != scale;
@@ -1304,6 +1450,63 @@ BLOOD_ANDROID_EXPORT uint64_t blood_ui_image(uint64_t host, uint64_t id,
     BloodAndroidHost *s = blood_android_borrow_lookup_pinned(host);
     if (!s) return 0;
     uint32_t result = android_image_put(&s->images, id, rgba, len, w, h);
+    (void)blood_android_unpin(s);
+    return result;
+}
+
+BLOOD_ANDROID_EXPORT uint64_t blood_android_finish(uint64_t host) {
+    BloodAndroidHost *s = blood_android_borrow_lookup_pinned(host);
+    if (!s) return 0;
+    if (s->activity) ANativeActivity_finish(s->activity);
+    (void)blood_android_unpin(s);
+    return 1;
+}
+
+BLOOD_ANDROID_EXPORT uint64_t blood_android_insets(uint64_t host, uint64_t refresh) {
+    BloodAndroidHost *s = blood_android_borrow_lookup_pinned(host);
+    if (!s) return 0;
+    if (refresh != 0uLL) {
+        float scale = blood_android_read_scale(s->config);
+        (void)blood_android_query_window_insets(s, scale);
+    }
+    uint64_t top = (uint64_t)lroundf(s->inset_top_dp * 16.0f);
+    uint64_t bottom = (uint64_t)lroundf(s->inset_bottom_dp * 16.0f);
+    uint64_t left = (uint64_t)lroundf(s->inset_left_dp * 16.0f);
+    uint64_t right = (uint64_t)lroundf(s->inset_right_dp * 16.0f);
+    if (top > 65535uLL) top = 65535uLL;
+    if (bottom > 65535uLL) bottom = 65535uLL;
+    if (left > 65535uLL) left = 65535uLL;
+    if (right > 65535uLL) right = 65535uLL;
+    (void)blood_android_unpin(s);
+    return (top & 0xFFFFuLL) | ((bottom & 0xFFFFuLL) << 16) |
+           ((left & 0xFFFFuLL) << 32) | ((right & 0xFFFFuLL) << 48);
+}
+
+BLOOD_ANDROID_EXPORT uint64_t blood_android_asset_image(uint64_t host, uint64_t ix) {
+    BloodAndroidHost *s = blood_android_borrow_lookup_pinned(host);
+    if (!s) return 0;
+    uint64_t result = 0;
+    char path[64];
+    path[0] = '\0';
+    if (ix >= 10uLL && ix < 22uLL) {
+        snprintf(path, sizeof(path), "art/poster_%u.jpg", (unsigned)(ix - 10uLL));
+    } else if (ix >= 22uLL && ix < 34uLL) {
+        snprintf(path, sizeof(path), "art/wide_%u.jpg", (unsigned)(ix - 22uLL));
+    } else if (ix >= 34uLL && ix < 46uLL) {
+        snprintf(path, sizeof(path), "art/shot_%u_a.jpg", (unsigned)(ix - 34uLL));
+    } else if (ix >= 46uLL && ix < 58uLL) {
+        snprintf(path, sizeof(path), "art/shot_%u_b.jpg", (unsigned)(ix - 46uLL));
+    }
+    if (path[0] != '\0' && s->activity && s->activity->assetManager) {
+        uint8_t *rgba = NULL;
+        uint32_t w = 0, h = 0;
+        if (blood_android_asset_image_decode(s->activity->assetManager, path, &rgba, &w, &h)) {
+            result = android_image_put(&s->images, 0, rgba, (uint64_t)w * (uint64_t)h * 4uLL, w, h);
+            free(rgba);
+        } else {
+            __android_log_print(ANDROID_LOG_WARN, BLOOD_ANDROID_LOG_TAG, "asset image decode failed: %s", path);
+        }
+    }
     (void)blood_android_unpin(s);
     return result;
 }
@@ -2477,8 +2680,17 @@ static void blood_android_on_input_queue_destroyed(ANativeActivity *activity, AI
 }
 
 static void blood_android_on_content_rect_changed(ANativeActivity *activity, const ARect *rect) {
-    (void)activity;
     (void)rect;
+    BloodAndroidHost *host = blood_android_host(activity);
+    if (host == NULL || host->destroyed) return;
+    blood_android_pin(host);
+    if (host->window != NULL) {
+        float scale = blood_android_read_scale(host->config);
+        if (blood_android_query_window_insets(host, scale) && host->configured) {
+            blood_android_configure_window_pinned(host, true);
+        }
+    }
+    (void)blood_android_unpin(host);
 }
 
 static void blood_android_on_configuration_changed(ANativeActivity *activity) {

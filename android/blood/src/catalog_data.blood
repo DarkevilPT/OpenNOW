@@ -68,14 +68,14 @@ pub fn game_store_kind(ix: u64) -> u32 {
     }
 }
 
-/// 0 Steam, 1 Epic Games, 2 HoYoPlay, 3 Ubisoft Connect.
+/// 0 Steam, 1 Epic, 2 HoYo, 3 Ubisoft Connect.
 pub fn store_index(kind: u32) -> u64 {
     if kind == 1u32 { 1u64 } else if kind == 2u32 { 2u64 } else if kind == 3u32 { 3u64 } else { 0u64 }
 }
 
 pub fn store_name(kind: u32) -> str {
-    if kind == 1u32 { "Epic Games" }
-    else if kind == 2u32 { "HoYoPlay" }
+    if kind == 1u32 { "Epic" }
+    else if kind == 2u32 { "HoYo" }
     else if kind == 3u32 { "Ubisoft Connect" }
     else { "Steam" }
 }

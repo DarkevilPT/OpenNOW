@@ -32,9 +32,153 @@ fn stream_color_label(s: App) -> str {
     }
 }
 
+fn choice_state(id: u32, s: App) -> u32 {
+    if id < CH_COUNT.to_u32() { s.state.choices[id.to_u64()] } else { 0u32 }
+}
+
+fn mod_choice(v: u32, n: u32) -> u32 {
+    if n == 0u32 { 0u32 } else { v % n }
+}
+
+fn choice_label(id: u32, s: App) -> str {
+    let v = choice_state(id, s)
+    if id == CH_APP_LANGUAGE {
+        match mod_choice(v, 4u32) {
+            1u32 => "English", 2u32 => "Português", 3u32 => "Español",
+            _ => "System default (English)",
+        }
+    } else if id == CH_GAME_LANGUAGE {
+        match mod_choice(v, 6u32) {
+            1u32 => "Português (Brasil)", 2u32 => "Deutsch", 3u32 => "Français",
+            4u32 => "Español (ES)", 5u32 => "日本語", _ => "English (US)",
+        }
+    } else if id == CH_PRESET {
+        match mod_choice(v, 4u32) {
+            1u32 => "Balanced", 2u32 => "Competitive", 3u32 => "Cinematic", _ => "Custom",
+        }
+    } else if id == CH_ASPECT {
+        match mod_choice(v, 4u32) {
+            1u32 => "16:10", 2u32 => "21:9", 3u32 => "Fit screen", _ => "16:9",
+        }
+    } else if id == CH_REC_FPS {
+        match mod_choice(v, 4u32) {
+            1u32 => "30 FPS", 2u32 => "120 FPS", 3u32 => "Match stream", _ => "60 FPS",
+        }
+    } else if id == CH_REC_SHARPNESS {
+        match mod_choice(v, 3u32) {
+            1u32 => "High", 2u32 => "Original", _ => "Standard",
+        }
+    } else if id == CH_TOUCH_LAYOUT {
+        match mod_choice(v, 4u32) {
+            1u32 => "Compact", 2u32 => "Split", 3u32 => "Left-handed", _ => "Default",
+        }
+    } else if id == CH_TOUCH_OPACITY {
+        match mod_choice(v, 3u32) {
+            1u32 => "Low", 2u32 => "High", _ => "Medium",
+        }
+    } else if id == CH_OVERLAY_POS {
+        match mod_choice(v, 4u32) {
+            1u32 => "Top right", 2u32 => "Bottom left", 3u32 => "Bottom right", _ => "Top left",
+        }
+    } else if id == CH_OVERLAY_STYLE {
+        match mod_choice(v, 3u32) {
+            1u32 => "Detailed", 2u32 => "Minimal", _ => "Compact",
+        }
+    } else if id == CH_GAMEPAD_LAYOUT {
+        match mod_choice(v, 4u32) {
+            1u32 => "Xbox", 2u32 => "PlayStation", 3u32 => "Nintendo", _ => "Automatic",
+        }
+    } else if id == CH_MOUSE_CAPTURE {
+        match mod_choice(v, 3u32) {
+            1u32 => "Locked", 2u32 => "Hold right click", _ => "On click",
+        }
+    } else if id == CH_KEYBOARD_LAYOUT {
+        match mod_choice(v, 8u32) {
+            1u32 => "English (UK)", 2u32 => "Portuguese (Portugal)",
+            3u32 => "Portuguese (Brazil)", 4u32 => "German", 5u32 => "French",
+            6u32 => "Spanish", 7u32 => "Japanese", _ => "English (US)",
+        }
+    } else if id == CH_LAUNCH_PAGE {
+        if mod_choice(v, 2u32) == 1u32 { "Library" } else { "Store" }
+    } else if id == CH_DYNAMIC_ADJUST {
+        match mod_choice(v, 4u32) {
+            1u32 => "Gentle", 2u32 => "Off", 3u32 => "Aggressive", _ => "Balanced",
+        }
+    } else if id == CH_STREAM_BITRATE {
+        match mod_choice(v, 6u32) {
+            1u32 => "50 Mbps", 2u32 => "75 Mbps", 3u32 => "100 Mbps",
+            4u32 => "20 Mbps", 5u32 => "10 Mbps", _ => "35 Mbps",
+        }
+    } else if id == CH_REC_BITRATE {
+        match mod_choice(v, 5u32) {
+            1u32 => "50 Mbps", 2u32 => "75 Mbps", 3u32 => "10 Mbps",
+            4u32 => "20 Mbps", _ => "35 Mbps",
+        }
+    } else {
+        ""
+    }
+}
+
+fn stream_bitrate_mbps(s: App) -> f32 {
+    match mod_choice(choice_state(CH_STREAM_BITRATE, s), 6u32) {
+        1u32 => 50.0, 2u32 => 75.0, 3u32 => 100.0, 4u32 => 20.0, 5u32 => 10.0, _ => 35.0,
+    }
+}
+
+fn rec_bitrate_mbps(s: App) -> f32 {
+    match mod_choice(choice_state(CH_REC_BITRATE, s), 5u32) {
+        1u32 => 50.0, 2u32 => 75.0, 3u32 => 10.0, 4u32 => 20.0, _ => 35.0,
+    }
+}
+
+fn notice_text(n: u32) -> str {
+    match n {
+        1u32 => "Settings restored to defaults.",
+        2u32 => "Settings backed up locally.",
+        3u32 => "Settings restored from the local backup.",
+        _ => "",
+    }
+}
+
+fn info_title(id: u32) -> str {
+    match id {
+        1u32 => "First-launch setup",
+        2u32 => "Setup guide",
+        3u32 => "Connected stores",
+        4u32 => "Report a bug",
+        5u32 => "Your reports",
+        6u32 => "Request a game",
+        7u32 => "Codec diagnostics",
+        8u32 => "Debug logs",
+        9u32 => "Connected TVs",
+        10u32 => "Donate",
+        _ => "OpenNOW",
+    }
+}
+
+fn info_body(id: u32) -> str {
+    match id {
+        1u32 => "Setup restores the provider defaults and guides you through sign-in. Account onboarding is local in this Blood test build.",
+        2u32 => "Connect an NVIDIA account, choose a streaming region, and pick your default Stream quality. You can change every option later in Settings.",
+        3u32 => "Steam, Epic Games, HoYoPlay and Ubisoft Connect are shown as connected catalog sources in this preview.",
+        4u32 => "Bug reporting is local in this Blood test build. Include the steps to reproduce, the game, and the Android device model when reporting an issue.",
+        5u32 => "You have not submitted any reports from this device yet.",
+        6u32 => "OpenNOW cannot submit game requests on your behalf. Request titles through the NVIDIA GeForce NOW website or app.",
+        7u32 => "The current session requests the selected codec, resolution, frame rate and color mode. Live decode and transport statistics appear in the performance overlay during a stream.",
+        8u32 => "Debug logs capture launch, session and input events on this device. Log sharing is not connected in this Blood test build.",
+        9u32 => "No TVs are paired with this device. Start TV pairing to show a code on this screen.",
+        10u32 => "OpenNOW is an independent community project. Donation links are available on the project website.",
+        _ => "OpenNOW Android Blood preview.",
+    }
+}
+
 /// Login screen from `OpenNowLoginScreens.kt`: mark, product name, provider sign-in, code fallback.
 pub fn login_page(mut v: ui.View<Msg>, s: App) {
-    let page_style = v.style(ui.Style { bg: .Some(ink(C_BG)), pad: pad_all(24.0) })
+    let page_style = v.style(ui.Style {
+        bg: .Some(ink(C_BG)),
+        pad: pad_lrtb(24.0 + s.insets.left, 24.0 + s.insets.right,
+            24.0 + s.insets.top, 24.0 + s.insets.bottom),
+    })
     let name_style = txt(mut v, 30.0, ui.FACE_BOLD, C_TEXT, 1.0)
     v.col("login_root", ui.Box {
         w: .Fill,
@@ -56,7 +200,7 @@ pub fn login_page(mut v: ui.View<Msg>, s: App) {
 fn landing_row(mut v: ui.View<Msg>, key: str, cat: i32, s: App) {
     let has_summary = cat == CAT_STREAM
     let circle = v.style(ui.Style { bg: .Some(ink(C_ACCENT_SURFACE)), radius: 19.0 })
-    let chev = v.style(ui.Style { opacity: 0.72 })
+    let chev = v.style(ui.Style { opacity: 0.60 })
     let icon_box = if has_summary { 38.0 } else { 38.0 }
     let row_h: ui.Sizing = if has_summary { .Hug } else { .Fixed(56.0) }
     let row_pad: ui.Insets = if has_summary { pad_lrtb(16.0, 16.0, 12.0, 12.0) } else { pad_lrtb(16.0, 16.0, 0.0, 0.0) }
@@ -116,8 +260,8 @@ fn landing_group_cat(g: i32, i: u64) -> i32 {
 
 fn landing_group(mut v: ui.View<Msg>, group: i32, gkey: str, label: str, s: App) {
     let n = landing_group_count(group)
-    let panel_style = v.style(ui.Style { bg: .Some(ink(C_PANEL_ALT)), radius: 24.0, clip_children: true })
-    let lbl_style = txt(mut v, 16.0, ui.FACE_SEMIBOLD, C_ACCENT, 1.0)
+    let panel_style = v.style(ui.Style { bg: .Some(ink(C_PANEL_ALT)), radius: 14.0, clip_children: true })
+    let lbl_style = txt(mut v, 16.0, ui.FACE_BOLD, C_ACCENT, 1.0)
     let div_style = v.style(ui.Style { bg: .Some(col(C_TEXT, 0.12)) })
     v.col(gkey, ui.Box { w: .Fill, h: .Hug, gap: 14.0 }) { mut v =>
         v.col("label_wrap", ui.Box {
@@ -152,7 +296,7 @@ fn settings_landing(mut v: ui.View<Msg>, s: App) {
     let search_circle = v.style(ui.Style { bg: .Some(ink(C_ACCENT_SURFACE)), radius: 26.0 })
     let account_card = v.style(ui.Style {
         bg: .Some(ink(C_ACCENT_SURFACE)),
-        radius: 28.0,
+        radius: 14.0,
         pad: pad_lrtb(16.0, 16.0, 12.0, 12.0),
     })
     let banner_style = v.style(ui.Style {
@@ -212,7 +356,7 @@ fn settings_landing(mut v: ui.View<Msg>, s: App) {
         landing_group(mut v, 1i32, "group_app", "App", s)
         landing_group(mut v, 2i32, "group_support", "Support", s)
         v.row("version_row", ui.Box { w: .Fill, h: .Hug, justify: .Center }) { mut v =>
-            v.text("version_text", "0.1.0-blood.3 (3)",
+            v.text("version_text", "0.1.0-blood.4 (4)",
                 txt(mut v, 12.0, ui.FACE_REGULAR, C_MUTED, 1.0))
         }
     }
@@ -228,7 +372,7 @@ fn visible_cat_at(i: u64) -> i32 {
 }
 
 fn settings_search_results(mut v: ui.View<Msg>, s: App, query: str) {
-    let panel_style = v.style(ui.Style { bg: .Some(ink(C_PANEL_ALT)), radius: 24.0, clip_children: true })
+    let panel_style = v.style(ui.Style { bg: .Some(ink(C_PANEL_ALT)), radius: 14.0, clip_children: true })
     let div_style = v.style(ui.Style { bg: .Some(col(C_TEXT, 0.12)) })
     v.col("settings_results", ui.Box { w: .Fill, h: .Hug, gap: 14.0 }) { mut v =>
         v.col("results_label_wrap", ui.Box {
@@ -237,7 +381,7 @@ fn settings_search_results(mut v: ui.View<Msg>, s: App, query: str) {
             pad: pad_lrtb(6.0, 0.0, 6.0, 0.0),
         }) { mut v =>
             v.text("results_label", "Settings",
-                txt(mut v, 16.0, ui.FACE_SEMIBOLD, C_ACCENT, 1.0))
+                txt(mut v, 16.0, ui.FACE_BOLD, C_ACCENT, 1.0))
         }
         let panel_children = v.col("results_panel", ui.Box { w: .Fill, h: .Hug, style: panel_style }) { mut v =>
             let matched = 0u64
@@ -280,7 +424,7 @@ fn settings_search_results(mut v: ui.View<Msg>, s: App, query: str) {
 fn detail_header(mut v: ui.View<Msg>, title: str) {
     let back_style = v.style(ui.Style { bg: .Some(ink(C_ACCENT_SURFACE)), radius: 24.0 })
     let title_style = txt(mut v, 22.0, ui.FACE_BOLD, C_TEXT, 1.0)
-    v.row("detail_header", ui.Box { w: .Fill, h: .Hug, align: .Center, gap: 10.0 }) { mut v =>
+    v.row("detail_header", ui.Box { w: .Fill, h: .Hug, align: .Center, gap: 14.0 }) { mut v =>
         v.row("detail_back", ui.Box {
             w: .Fixed(48.0),
             h: .Fixed(48.0),
@@ -298,7 +442,7 @@ fn detail_header(mut v: ui.View<Msg>, title: str) {
 }
 
 fn section_title(mut v: ui.View<Msg>, key: str, title: str) {
-    let style = txt(mut v, 16.0, ui.FACE_SEMIBOLD, C_ACCENT, 1.0)
+    let style = txt(mut v, 16.0, ui.FACE_BOLD, C_ACCENT, 1.0)
     v.col(key, ui.Box {
         w: .Fill,
         h: .Hug,
@@ -309,7 +453,7 @@ fn section_title(mut v: ui.View<Msg>, key: str, title: str) {
 }
 
 fn row_divider(mut v: ui.View<Msg>, key: str) {
-    let st = v.style(ui.Style { bg: .Some(col(C_TEXT, 0.10)) })
+    let st = v.style(ui.Style { bg: .Some(white(0.08)) })
     v.col(key, ui.Box {
         w: .Fill,
         h: .Fixed(1.0),
@@ -339,10 +483,10 @@ fn row_choice(mut v: ui.View<Msg>, key: str, label: str, value: str, move msg: M
     let pill = v.style(ui.Style {
         bg: .Some(ink(C_ACCENT_SURFACE)),
         radius: 18.0,
-        pad: pad_lrtb(10.0, 6.0, 6.0, 6.0),
+        pad: pad_xy(10.0, 6.0),
     })
     let lbl = txt(mut v, 16.0, ui.FACE_SEMIBOLD, C_TEXT, 1.0)
-    let val = txt(mut v, 14.0, ui.FACE_MEDIUM, C_ACCENT, 1.0)
+    let val = txt(mut v, 14.0, ui.FACE_REGULAR, C_ACCENT, 1.0)
     v.row(key, ui.Box {
         w: .Fill,
         h: .Hug,
@@ -351,7 +495,7 @@ fn row_choice(mut v: ui.View<Msg>, key: str, label: str, value: str, move msg: M
         pad: pad_lrtb(16.0, 16.0, 8.0, 8.0),
     }) { mut v =>
         v.text_box("label", label, .Fill, .Hug, lbl)
-        v.row("choice", ui.Box { w: .Hug, h: .Fixed(32.0), align: .Center, gap: 4.0, style: pill }) { mut v =>
+        v.row("choice", ui.Box { w: .Hug, h: .Fixed(32.0), align: .Center, gap: 6.0, style: pill }) { mut v =>
             v.text("value", value, val)
             v.canvas_static("chev", ui.Size { w: 20.0, h: 20.0 }, |mut c| {
                 expand_more_mark(mut c, 20.0, C_ACCENT, 1.0)
@@ -363,18 +507,21 @@ fn row_choice(mut v: ui.View<Msg>, key: str, label: str, value: str, move msg: M
 
 fn row_nav(mut v: ui.View<Msg>, key: str, label: str, value: str, move msg: Msg, s: App) {
     let lbl = txt(mut v, 16.0, ui.FACE_SEMIBOLD, C_TEXT, 1.0)
-    let val = txt(mut v, 14.0, ui.FACE_REGULAR, C_MUTED, 1.0)
-    let chev = v.style(ui.Style { opacity: 0.72 })
+    let val = txt(mut v, 12.0, ui.FACE_REGULAR, C_MUTED, 1.0)
+    let chev = v.style(ui.Style { opacity: 0.60 })
+    let row_h: ui.Sizing = if value.len() > 0u64 { .Fixed(56.0) } else { .Fixed(48.0) }
     v.row(key, ui.Box {
         w: .Fill,
-        h: .Fixed(48.0),
+        h: row_h,
         align: .Center,
         gap: 10.0,
         pad: pad_lrtb(16.0, 16.0, 0.0, 0.0),
     }) { mut v =>
-        v.text_box("label", label, .Fill, .Hug, lbl)
-        if value.len() > 0u64 {
-            v.text("value", value, val)
+        v.col("copy", ui.Box { w: .Fill, h: .Hug, gap: 0.0 }) { mut v =>
+            v.text_box("label", label, .Fill, .Hug, lbl)
+            if value.len() > 0u64 {
+                v.text_box("value", value, .Fill, .Hug, val)
+            }
         }
         v.image_styled("next", ui.Size { w: 22.0, h: 22.0 }, s.assets.chevron, chev)
     }
@@ -383,7 +530,7 @@ fn row_nav(mut v: ui.View<Msg>, key: str, label: str, value: str, move msg: Msg,
 
 fn row_action(mut v: ui.View<Msg>, key: str, label: str, action: str, danger: bool, move msg: Msg) {
     let lbl = txt(mut v, 16.0, ui.FACE_SEMIBOLD, if danger { 0xffb4abu32 } else { C_TEXT }, 1.0)
-    let act = txt(mut v, 12.0, ui.FACE_SEMIBOLD, if danger { 0xffb4abu32 } else { C_ACCENT }, 1.0)
+    let act = txt(mut v, 13.0, ui.FACE_MEDIUM, if danger { 0xffb4abu32 } else { C_ACCENT }, 1.0)
     v.row(key, ui.Box {
         w: .Fill,
         h: .Fixed(48.0),
@@ -399,22 +546,21 @@ fn row_action(mut v: ui.View<Msg>, key: str, label: str, action: str, danger: bo
 
 fn row_value(mut v: ui.View<Msg>, key: str, label: str, value: str) {
     let lbl = txt(mut v, 16.0, ui.FACE_SEMIBOLD, C_TEXT, 1.0)
-    let val = txt(mut v, 14.0, ui.FACE_REGULAR, C_MUTED, 1.0)
-    v.row(key, ui.Box {
+    let val = txt(mut v, 12.0, ui.FACE_REGULAR, C_MUTED, 1.0)
+    v.col(key, ui.Box {
         w: .Fill,
-        h: .Fixed(48.0),
-        align: .Center,
-        gap: 12.0,
-        pad: pad_lrtb(16.0, 16.0, 0.0, 0.0),
+        h: .Hug,
+        gap: 0.0,
+        pad: pad_lrtb(16.0, 16.0, 10.0, 10.0),
     }) { mut v =>
         v.text_box("label", label, .Fill, .Hug, lbl)
-        v.text("value", value, val)
+        v.text_box("value", value, .Fill, .Hug, val)
     }
 }
 
-fn row_slider(mut v: ui.View<Msg>, key: str, label: str, value: str, frac: f32, track_w: f32) {
+fn row_slider(mut v: ui.View<Msg>, key: str, label: str, value: str, frac: f32, track_w: f32, move msg: Msg) {
     let lbl = txt(mut v, 16.0, ui.FACE_SEMIBOLD, C_TEXT, 1.0)
-    let val = txt(mut v, 14.0, ui.FACE_SEMIBOLD, C_ACCENT, 1.0)
+    let val = txt(mut v, 13.0, ui.FACE_SEMIBOLD, C_ACCENT, 1.0)
     let track = v.style(ui.Style { bg: .Some(white(0.16)), radius: 3.0, clip_children: true })
     let fill = v.style(ui.Style { bg: .Some(ink(C_ACCENT)), radius: 3.0 })
     let fw = if frac < 0.0 { 1.0 } else if frac > 1.0 { track_w } else if track_w * frac < 1.0 { 1.0 } else { track_w * frac }
@@ -432,6 +578,7 @@ fn row_slider(mut v: ui.View<Msg>, key: str, label: str, value: str, frac: f32, 
             v.rect("fill", ui.Box { w: .Fixed(fw), h: .Fixed(6.0), style: fill })
         }
     }
+    v.on_click(move msg)
 }
 
 fn info_text(mut v: ui.View<Msg>, key: str, text: str) {
@@ -446,11 +593,14 @@ fn info_text(mut v: ui.View<Msg>, key: str, text: str) {
 }
 
 fn card_style(mut v: ui.View<Msg>) -> ui.StyleId {
-    v.style(ui.Style { bg: .Some(ink(C_PANEL_ALT)), radius: 24.0, clip_children: true })
+    v.style(ui.Style { bg: .Some(ink(C_PANEL_ALT)), radius: 14.0, clip_children: true })
 }
 
 fn settings_general(mut v: ui.View<Msg>, s: App, card_w: f32) {
     let card = card_style(mut v)
+    if s.state.settings_notice != 0u32 {
+        info_text(mut v, "settings_notice", notice_text(s.state.settings_notice))
+    }
     section_title(mut v, "sec_updates", "App updates")
     v.col("card_updates", ui.Box { w: .Fill, h: .Hug, style: card }) { mut v =>
         row_toggle(mut v, "auto_update", "Check for updates automatically", BIT_AUTO_UPDATE, s)
@@ -460,25 +610,25 @@ fn settings_general(mut v: ui.View<Msg>, s: App, card_w: f32) {
     section_title(mut v, "sec_language", "Language")
     let card_lang = card_style(mut v)
     v.col("card_language", ui.Box { w: .Fill, h: .Hug, style: card_lang }) { mut v =>
-        row_choice(mut v, "app_language", "App language", "System default (English)", Msg.Noop)
+        row_choice(mut v, "app_language", "App language", choice_label(CH_APP_LANGUAGE, s), Msg.CycleChoice(CH_APP_LANGUAGE))
         row_divider(mut v, "d0")
-        row_choice(mut v, "game_language", "Game language", "English", Msg.Noop)
+        row_choice(mut v, "game_language", "Game language", choice_label(CH_GAME_LANGUAGE, s), Msg.CycleChoice(CH_GAME_LANGUAGE))
     }
     section_title(mut v, "sec_setup", "Setup")
     let card_setup = card_style(mut v)
     v.col("card_setup", ui.Box { w: .Fill, h: .Hug, style: card_setup }) { mut v =>
-        row_nav(mut v, "replay_setup", "Replay first-launch setup", "", Msg.Noop, s)
+        row_nav(mut v, "replay_setup", "Replay first-launch setup", "", Msg.OpenInfo(INFO_REPLAY_SETUP), s)
         row_divider(mut v, "d0")
-        row_nav(mut v, "setup_guide", "Open setup guide", "", Msg.Noop, s)
+        row_nav(mut v, "setup_guide", "Open setup guide", "", Msg.OpenInfo(INFO_SETUP_GUIDE), s)
     }
     section_title(mut v, "sec_app_data", "App data")
     let card_data = card_style(mut v)
     v.col("card_app_data", ui.Box { w: .Fill, h: .Hug, style: card_data }) { mut v =>
-        row_nav(mut v, "backup", "Back up settings", "", Msg.Noop, s)
+        row_nav(mut v, "backup", "Back up settings", "", Msg.BackupSettings, s)
         row_divider(mut v, "d0")
-        row_nav(mut v, "restore", "Restore settings", "", Msg.Noop, s)
+        row_nav(mut v, "restore", "Restore settings", "", Msg.RestoreSettings, s)
         row_divider(mut v, "d1")
-        row_action(mut v, "reset_data", "Reset app data", "Reset", true, Msg.Noop)
+        row_action(mut v, "reset_data", "Reset app data", "Reset", true, Msg.ResetSettings)
     }
     let _ = card_w
 }
@@ -487,11 +637,11 @@ fn settings_updates(mut v: ui.View<Msg>, s: App, card_w: f32) {
     let card = card_style(mut v)
     section_title(mut v, "sec_status", "Update status")
     v.col("card_status", ui.Box { w: .Fill, h: .Hug, style: card }) { mut v =>
-        row_value(mut v, "installed", "Installed version", "0.1.0-blood.3 (3)")
+        row_value(mut v, "installed", "Installed version", "0.1.0-blood.4 (4)")
         row_divider(mut v, "d0")
         row_toggle(mut v, "auto_update", "Check for updates automatically", BIT_AUTO_UPDATE, s)
         row_divider(mut v, "d1")
-        row_action(mut v, "check_now", "Check for updates", "Check", false, Msg.Noop)
+        row_action(mut v, "check_now", "Check for updates", if s.state.update_checked { "Check again" } else { "Check" }, false, Msg.CheckUpdates)
     }
     info_text(mut v, "updates_info", "OpenNOW checks for updates in the background when automatic updates are enabled.")
     let _ = card_w
@@ -502,17 +652,18 @@ fn settings_stream(mut v: ui.View<Msg>, s: App, card_w: f32) {
     let card_q = card_style(mut v)
     section_title(mut v, "sec_quality", "Quality")
     v.col("card_quality", ui.Box { w: .Fill, h: .Hug, style: card_q }) { mut v =>
-        row_choice(mut v, "preset", "Stream preset", "Custom", Msg.Noop)
+        row_choice(mut v, "preset", "Stream preset", choice_label(CH_PRESET, s), Msg.CycleChoice(CH_PRESET))
         row_divider(mut v, "d0")
         row_choice(mut v, "resolution", "Resolution", stream_res_label(s), Msg.CycleStream(0u32))
         row_divider(mut v, "d1")
-        row_choice(mut v, "aspect", "Aspect ratio", "16:9", Msg.Noop)
+        row_choice(mut v, "aspect", "Aspect ratio", choice_label(CH_ASPECT, s), Msg.CycleChoice(CH_ASPECT))
         row_divider(mut v, "d2")
         row_toggle(mut v, "stretch", "Stretch stream to fill", BIT_STRETCH, s)
         row_divider(mut v, "d3")
         row_choice(mut v, "fps", "FPS", stream_fps_label(s), Msg.CycleStream(1u32))
         row_divider(mut v, "d4")
-        row_slider(mut v, "bitrate", "Bitrate Mbps", "35", 35.0 / 149.0, track_w)
+        row_slider(mut v, "bitrate", "Bitrate Mbps", choice_label(CH_STREAM_BITRATE, s),
+            stream_bitrate_mbps(s) / 149.0, track_w, Msg.CycleChoice(CH_STREAM_BITRATE))
     }
     let card_v = card_style(mut v)
     section_title(mut v, "sec_video", "Video")
@@ -544,11 +695,12 @@ fn settings_recording(mut v: ui.View<Msg>, s: App, card_w: f32) {
     v.col("card_recording", ui.Box { w: .Fill, h: .Hug, style: card }) { mut v =>
         row_toggle(mut v, "auto_bitrate", "Automatic bitrate", BIT_AUTO_BITRATE, s)
         row_divider(mut v, "d0")
-        row_slider(mut v, "rec_bitrate", "Recording bitrate", "35", 35.0 / 99.0, track_w)
+        row_slider(mut v, "rec_bitrate", "Recording bitrate", choice_label(CH_REC_BITRATE, s),
+            rec_bitrate_mbps(s) / 99.0, track_w, Msg.CycleChoice(CH_REC_BITRATE))
         row_divider(mut v, "d1")
-        row_choice(mut v, "rec_fps", "Recording frame rate", "60 FPS", Msg.Noop)
+        row_choice(mut v, "rec_fps", "Recording frame rate", choice_label(CH_REC_FPS, s), Msg.CycleChoice(CH_REC_FPS))
         row_divider(mut v, "d2")
-        row_choice(mut v, "rec_sharpness", "Recorded video sharpness", "Standard", Msg.Noop)
+        row_choice(mut v, "rec_sharpness", "Recorded video sharpness", choice_label(CH_REC_SHARPNESS, s), Msg.CycleChoice(CH_REC_SHARPNESS))
         row_divider(mut v, "d3")
         row_toggle(mut v, "record_audio", "Record game audio", BIT_RECORD_AUDIO, s)
     }
@@ -565,9 +717,9 @@ fn settings_onscreen(mut v: ui.View<Msg>, s: App, card_w: f32) {
         row_divider(mut v, "d1")
         row_toggle(mut v, "rumble", "Controller rumble", BIT_RUMBLE, s)
         row_divider(mut v, "d2")
-        row_choice(mut v, "touch_layout", "Layout", "Default", Msg.Noop)
+        row_choice(mut v, "touch_layout", "Layout", choice_label(CH_TOUCH_LAYOUT, s), Msg.CycleChoice(CH_TOUCH_LAYOUT))
         row_divider(mut v, "d3")
-        row_choice(mut v, "touch_opacity", "Control opacity", "Medium", Msg.Noop)
+        row_choice(mut v, "touch_opacity", "Control opacity", choice_label(CH_TOUCH_OPACITY, s), Msg.CycleChoice(CH_TOUCH_OPACITY))
     }
     info_text(mut v, "touch_info", "On-screen controls are shown over the stream while a game is running.")
     let _ = card_w
@@ -581,9 +733,9 @@ fn settings_overlay(mut v: ui.View<Msg>, s: App, card_w: f32) {
         row_divider(mut v, "d0")
         row_toggle(mut v, "show_fps", "Show FPS", BIT_SHOW_FPS, s)
         row_divider(mut v, "d1")
-        row_choice(mut v, "overlay_pos", "Position", "Top left", Msg.Noop)
+        row_choice(mut v, "overlay_pos", "Position", choice_label(CH_OVERLAY_POS, s), Msg.CycleChoice(CH_OVERLAY_POS))
         row_divider(mut v, "d2")
-        row_choice(mut v, "overlay_style", "Style", "Compact", Msg.Noop)
+        row_choice(mut v, "overlay_style", "Style", choice_label(CH_OVERLAY_STYLE, s), Msg.CycleChoice(CH_OVERLAY_STYLE))
     }
     info_text(mut v, "overlay_info", "Shows frame rate, bitrate, latency, packet loss, and decode timing during a stream.")
     let _ = card_w
@@ -597,14 +749,14 @@ fn settings_input(mut v: ui.View<Msg>, s: App, card_w: f32) {
         row_divider(mut v, "d0")
         row_toggle(mut v, "touch_controls", "On-screen touch controls", BIT_TOUCH_CONTROLS, s)
         row_divider(mut v, "d1")
-        row_choice(mut v, "gamepad_layout", "Gamepad layout", "Automatic", Msg.Noop)
+        row_choice(mut v, "gamepad_layout", "Gamepad layout", choice_label(CH_GAMEPAD_LAYOUT, s), Msg.CycleChoice(CH_GAMEPAD_LAYOUT))
     }
     let card_mouse = card_style(mut v)
     section_title(mut v, "sec_mkb", "Mouse and keyboard")
     v.col("card_mkb", ui.Box { w: .Fill, h: .Hug, style: card_mouse }) { mut v =>
         row_toggle(mut v, "direct_click", "Direct mouse click", BIT_DIRECT_CLICK, s)
         row_divider(mut v, "d0")
-        row_choice(mut v, "mouse_capture", "Mouse capture", "On click", Msg.Noop)
+        row_choice(mut v, "mouse_capture", "Mouse capture", choice_label(CH_MOUSE_CAPTURE, s), Msg.CycleChoice(CH_MOUSE_CAPTURE))
     }
     let card_audio = card_style(mut v)
     section_title(mut v, "sec_input_audio", "Audio")
@@ -613,7 +765,7 @@ fn settings_input(mut v: ui.View<Msg>, s: App, card_w: f32) {
         row_divider(mut v, "d0")
         row_toggle(mut v, "clipboard_paste", "Clipboard paste", BIT_CLIPBOARD_PASTE, s)
         row_divider(mut v, "d1")
-        row_choice(mut v, "keyboard_layout", "Keyboard layout", "English (US)", Msg.Noop)
+        row_choice(mut v, "keyboard_layout", "Keyboard layout", choice_label(CH_KEYBOARD_LAYOUT, s), Msg.CycleChoice(CH_KEYBOARD_LAYOUT))
     }
     let _ = card_w
 }
@@ -622,7 +774,7 @@ fn settings_interface(mut v: ui.View<Msg>, s: App, card_w: f32) {
     let card_app = card_style(mut v)
     section_title(mut v, "sec_appearance", "Appearance")
     v.col("card_appearance", ui.Box { w: .Fill, h: .Hug, style: card_app }) { mut v =>
-        row_toggle(mut v, "expressive", "Expressive interface", BIT_EXPRESSIVE_UI, s)
+        row_toggle(mut v, "expressive", "Expressive card styling", BIT_EXPRESSIVE_UI, s)
         row_divider(mut v, "d0")
         row_toggle(mut v, "dynamic_color", "Dynamic color", BIT_DYNAMIC_COLOR, s)
         row_divider(mut v, "d1")
@@ -641,7 +793,7 @@ fn settings_interface(mut v: ui.View<Msg>, s: App, card_w: f32) {
         row_divider(mut v, "d2")
         row_toggle(mut v, "library_hero", "Library featured banner", BIT_LIBRARY_HERO, s)
         row_divider(mut v, "d3")
-        row_choice(mut v, "launch_page", "Launch page", "Store", Msg.Noop)
+        row_choice(mut v, "launch_page", "Launch page", choice_label(CH_LAUNCH_PAGE, s), Msg.CycleChoice(CH_LAUNCH_PAGE))
     }
     let card_sounds = card_style(mut v)
     section_title(mut v, "sec_sounds", "Sounds and sessions")
@@ -677,7 +829,7 @@ fn settings_account(mut v: ui.View<Msg>, s: App, card_w: f32) {
             }
         }
         row_divider(mut v, "d0")
-        row_nav(mut v, "connected_stores", "Connected stores", "4", Msg.Noop, s)
+        row_nav(mut v, "connected_stores", "Connected stores", "4", Msg.OpenInfo(INFO_CONNECTED_STORES), s)
         row_divider(mut v, "d1")
         row_nav(mut v, "tv_pairing", "TV pairing", "", Msg.OpenSettingsCategory(CAT_TV_PAIRING), s)
     }
@@ -696,9 +848,9 @@ fn settings_bug_reports(mut v: ui.View<Msg>, s: App, card_w: f32) {
     v.col("card_bug_reports", ui.Box { w: .Fill, h: .Hug, style: card }) { mut v =>
         info_text(mut v, "bug_copy", "Report a bug to help improve OpenNOW. Include steps to reproduce and your device details.")
         row_divider(mut v, "d0")
-        row_action(mut v, "report_bug", "Report a bug", "New", false, Msg.Noop)
+        row_action(mut v, "report_bug", "Report a bug", "New", false, Msg.OpenInfo(INFO_REPORT_BUG))
         row_divider(mut v, "d1")
-        row_nav(mut v, "your_reports", "Your reports", "0", Msg.Noop, s)
+        row_nav(mut v, "your_reports", "Your reports", "0", Msg.OpenInfo(INFO_YOUR_REPORTS), s)
     }
     let _ = card_w
 }
@@ -709,7 +861,7 @@ fn settings_request_game(mut v: ui.View<Msg>, s: App, card_w: f32) {
     v.col("card_request", ui.Box { w: .Fill, h: .Hug, style: card }) { mut v =>
         info_text(mut v, "request_copy", "OpenNOW cannot submit game requests on your behalf. Use the NVIDIA GeForce NOW website to request a title for the service.")
         row_divider(mut v, "d0")
-        row_nav(mut v, "request_page", "Open request page", "nvidia.com", Msg.Noop, s)
+        row_nav(mut v, "request_page", "Open request page", "nvidia.com", Msg.OpenInfo(INFO_REQUEST_PAGE), s)
     }
     let _ = card_w
 }
@@ -718,9 +870,9 @@ fn settings_test_network(mut v: ui.View<Msg>, s: App, card_w: f32) {
     let card = card_style(mut v)
     section_title(mut v, "sec_test", "Connection test")
     v.col("card_test", ui.Box { w: .Fill, h: .Hug, style: card }) { mut v =>
-        row_nav(mut v, "last_test", "Last test", "Not run", Msg.Noop, s)
+        row_nav(mut v, "last_test", "Last test", if s.state.network_result { "42 ms · 286 Mbps" } else { "Not run" }, Msg.RunNetworkTest, s)
         row_divider(mut v, "d0")
-        row_action(mut v, "run_test", "Run network test", "Run", false, Msg.Noop)
+        row_action(mut v, "run_test", "Run network test", if s.state.network_result { "Run again" } else { "Run" }, false, Msg.RunNetworkTest)
     }
     info_text(mut v, "test_info", "Checks download speed, latency, jitter, and packet loss against the nearest server.")
     let _ = card_w
@@ -732,9 +884,13 @@ fn settings_tv_pairing(mut v: ui.View<Msg>, s: App, card_w: f32) {
     v.col("card_pair", ui.Box { w: .Fill, h: .Hug, style: card }) { mut v =>
         info_text(mut v, "pair_copy", "Scan a QR code or find a TV on your network to send this session to the big screen.")
         row_divider(mut v, "d0")
-        row_action(mut v, "show_code", "Show pairing code", "Show", false, Msg.Noop)
+        row_action(mut v, "show_code", "Show pairing code", if s.state.pairing_code { "Hide" } else { "Show" }, false, Msg.TogglePairingCode)
+        if s.state.pairing_code {
+            row_divider(mut v, "d2")
+            row_value(mut v, "pairing_value", "Pairing code", "OPEN-NOW7")
+        }
         row_divider(mut v, "d1")
-        row_nav(mut v, "connected_tvs", "Connected TVs", "None", Msg.Noop, s)
+        row_nav(mut v, "connected_tvs", "Connected TVs", "None", Msg.OpenInfo(INFO_CONNECTED_TVS), s)
     }
     let _ = card_w
 }
@@ -747,14 +903,14 @@ fn settings_advanced(mut v: ui.View<Msg>, s: App, card_w: f32) {
         row_divider(mut v, "d0")
         row_toggle(mut v, "ping_warn", "Higher-ping server warning", BIT_HIGHER_PING_WARN, s)
         row_divider(mut v, "d1")
-        row_choice(mut v, "dynamic_adjust", "Dynamic stream adjustment", "Balanced", Msg.Noop)
+        row_choice(mut v, "dynamic_adjust", "Dynamic stream adjustment", choice_label(CH_DYNAMIC_ADJUST, s), Msg.CycleChoice(CH_DYNAMIC_ADJUST))
     }
     let card_diag = card_style(mut v)
     section_title(mut v, "sec_diagnostics", "Diagnostics")
     v.col("card_diagnostics", ui.Box { w: .Fill, h: .Hug, style: card_diag }) { mut v =>
-        row_nav(mut v, "codec_diag", "Codec diagnostics", "", Msg.Noop, s)
+        row_nav(mut v, "codec_diag", "Codec diagnostics", "", Msg.OpenInfo(INFO_CODEC_DIAG), s)
         row_divider(mut v, "d0")
-        row_nav(mut v, "debug_logs", "Debug logs", "", Msg.Noop, s)
+        row_nav(mut v, "debug_logs", "Debug logs", "", Msg.OpenInfo(INFO_DEBUG_LOGS), s)
         row_divider(mut v, "d1")
         row_toggle(mut v, "perf_overlay", "Performance overlay", BIT_PERF_OVERLAY, s)
     }
@@ -772,7 +928,7 @@ fn settings_changelogs(mut v: ui.View<Msg>, s: App, card_w: f32) {
         pad: pad_all(16.0),
         style: card,
     }) { mut v =>
-        v.text("release_version", "OpenNOW 0.1.0-blood.3",
+        v.text("release_version", "OpenNOW 0.1.0-blood.4",
             txt(mut v, 16.0, ui.FACE_SEMIBOLD, C_TEXT, 1.0))
         v.text("release_date", "December 2026",
             txt(mut v, 12.0, ui.FACE_REGULAR, C_MUTED, 1.0))
@@ -817,7 +973,7 @@ fn settings_about(mut v: ui.View<Msg>, s: App, card_w: f32) {
     let card_info = card_style(mut v)
     section_title(mut v, "sec_info", "App info")
     v.col("card_about_info", ui.Box { w: .Fill, h: .Hug, style: card_info }) { mut v =>
-        row_value(mut v, "about_version", "Version", "0.1.0-blood.3 (3)")
+        row_value(mut v, "about_version", "Version", "0.1.0-blood.4 (4)")
         row_divider(mut v, "d0")
         row_value(mut v, "about_platform", "Platform", "Android · arm64")
         row_divider(mut v, "d1")
@@ -840,13 +996,16 @@ fn settings_about(mut v: ui.View<Msg>, s: App, card_w: f32) {
 
 fn settings_developer(mut v: ui.View<Msg>, s: App, card_w: f32) {
     let card = card_style(mut v)
+    if s.state.settings_notice != 0u32 {
+        info_text(mut v, "developer_notice", notice_text(s.state.settings_notice))
+    }
     section_title(mut v, "sec_developer", "Developer options")
     v.col("card_developer", ui.Box { w: .Fill, h: .Hug, style: card }) { mut v =>
         row_toggle(mut v, "dev_nvst", "Experimental NVST transport", BIT_EXPERIMENTAL_NVST, s)
         row_divider(mut v, "d0")
         row_toggle(mut v, "dev_overlay", "Performance overlay", BIT_PERF_OVERLAY, s)
         row_divider(mut v, "d1")
-        row_action(mut v, "dev_reset", "Reset local state", "Reset", true, Msg.Noop)
+        row_action(mut v, "dev_reset", "Reset local state", "Reset", true, Msg.ResetSettings)
     }
     info_text(mut v, "developer_info", "These options are intended for development and debugging builds.")
     let _ = card_w
@@ -899,13 +1058,57 @@ pub fn settings_page(mut v: ui.View<Msg>, s: App) {
                 pad: pad_lrtb(16.0, 16.0, 16.0, 72.0),
                 gap: 14.0,
             }) { mut v =>
-                if cat < 0i32 {
-                    if qnonblank { settings_search_results(mut v, s, query) }
-                    else { settings_landing(mut v, s) }
+                if qnonblank {
+                    settings_search_results(mut v, s, query)
+                } else if cat < 0i32 {
+                    settings_landing(mut v, s)
                 } else {
                     settings_detail(mut v, s, cat, width - 32.0)
                 }
             }
+        }
+    }
+}
+
+
+/// Small modal explanation dialog for local preview actions and informational settings rows.
+pub fn info_dialog_overlay(mut v: ui.View<Msg>, s: App) {
+    let id = s.state.info_dialog
+    if id == 0u32 { return }
+    let dialog = v.style(ui.Style {
+        bg: .Some(ink(C_DIALOG)),
+        radius: 28.0,
+        pad: pad_lrtb(24.0, 24.0, 24.0, 18.0),
+    })
+    let title_st = txt(mut v, 18.0, ui.FACE_BOLD, C_TEXT, 1.0)
+    let body_st = txt(mut v, 14.0, ui.FACE_REGULAR, C_MUTED, 1.0)
+    let close_style = v.style(ui.Style {
+        bg: .Some(ink(C_ACCENT)),
+        pressed_bg: .Some(ink(0x53c483u32)),
+        radius: 20.0,
+        pad: pad_xy(24.0, 8.0),
+        color: .Some(ink(C_ON_ACCENT)),
+        font: ui.Font.sized(13.0, ui.FACE_SEMIBOLD),
+    })
+    v.stack("info_overlay", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+        v.rect("scrim", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { bg: .Some(black(0.32)) }) })
+        v.on_click(Msg.CloseInfo)
+        v.col("info_center", ui.Box {
+            w: .Fill,
+            h: .Fill,
+            align: .Center,
+            justify: .Center,
+            pad: pad_lrtb(24.0 + s.insets.left, 24.0 + s.insets.right,
+                24.0 + s.insets.top, 24.0 + s.insets.bottom),
+        }) { mut v =>
+            v.col("info_dialog", ui.Box { w: .Fixed(330.0), h: .Hug, gap: 12.0, style: dialog }) { mut v =>
+                v.text("title", info_title(id), title_st)
+                v.text_box("body", info_body(id), .Fill, .Hug, body_st)
+                v.row("actions", ui.Box { w: .Fill, h: .Hug, align: .Center, justify: .End }) { mut v =>
+                    v.button_box("close_info", "Close", .Hug, .Fixed(40.0), close_style, Msg.CloseInfo)
+                }
+            }
+            v.on_click(Msg.Noop)
         }
     }
 }

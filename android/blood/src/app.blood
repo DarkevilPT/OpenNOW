@@ -74,6 +74,44 @@ pub const BIT_PERF_OVERLAY: u32 = 29u32
 pub const BIT_SHOW_FPS: u32 = 30u32
 pub const BIT_DIRECT_CLICK: u32 = 31u32
 
+pub const CH_APP_LANGUAGE: u32 = 0u32
+pub const CH_GAME_LANGUAGE: u32 = 1u32
+pub const CH_PRESET: u32 = 2u32
+pub const CH_ASPECT: u32 = 3u32
+pub const CH_REC_FPS: u32 = 4u32
+pub const CH_REC_SHARPNESS: u32 = 5u32
+pub const CH_TOUCH_LAYOUT: u32 = 6u32
+pub const CH_TOUCH_OPACITY: u32 = 7u32
+pub const CH_OVERLAY_POS: u32 = 8u32
+pub const CH_OVERLAY_STYLE: u32 = 9u32
+pub const CH_GAMEPAD_LAYOUT: u32 = 10u32
+pub const CH_MOUSE_CAPTURE: u32 = 11u32
+pub const CH_KEYBOARD_LAYOUT: u32 = 12u32
+pub const CH_LAUNCH_PAGE: u32 = 13u32
+pub const CH_DYNAMIC_ADJUST: u32 = 14u32
+pub const CH_STREAM_BITRATE: u32 = 15u32
+pub const CH_REC_BITRATE: u32 = 16u32
+pub const CH_COUNT: u64 = 17u64
+
+pub const INFO_REPLAY_SETUP: u32 = 1u32
+pub const INFO_SETUP_GUIDE: u32 = 2u32
+pub const INFO_CONNECTED_STORES: u32 = 3u32
+pub const INFO_REPORT_BUG: u32 = 4u32
+pub const INFO_YOUR_REPORTS: u32 = 5u32
+pub const INFO_REQUEST_PAGE: u32 = 6u32
+pub const INFO_CODEC_DIAG: u32 = 7u32
+pub const INFO_DEBUG_LOGS: u32 = 8u32
+pub const INFO_CONNECTED_TVS: u32 = 9u32
+pub const INFO_DONATE: u32 = 10u32
+
+@derive(Copy)
+pub struct SafeInsets {
+    pub left: f32 = 0.0
+    pub right: f32 = 0.0
+    pub top: f32 = 0.0
+    pub bottom: f32 = 0.0
+}
+
 @derive(Copy)
 pub struct State {
     pub page: Page = .Home
@@ -95,11 +133,19 @@ pub struct State {
     pub catalog_filters: u32 = 0u32
     pub library_filters: u32 = 0u32
     pub favorites: u32 = 1793u32
-    pub bits: u32 = 1537u32
+    pub bits: u32 = 1025u32
     pub stream_res: u32 = 1u32
     pub stream_fps: u32 = 1u32
     pub stream_codec: u32 = 0u32
     pub stream_color: u32 = 0u32
+    pub choices: [u32; 17] = [0u32; 17]
+    pub update_checked: bool = false
+    pub network_result: bool = false
+    pub pairing_code: bool = false
+    pub settings_notice: u32 = 0u32
+    pub info_dialog: u32 = 0u32
+    pub gallery_game: u64 = 999u64
+    pub gallery_shot: u32 = 0u32
 }
 
 pub fn bit_at(i: u64) -> u32 {
@@ -139,6 +185,7 @@ pub enum Msg {
     ToggleFavorite(u64),
     ToggleProfileMenu,
     CloseProfileMenu,
+    CloseApp,
     OpenSettingsCategory(i32),
     SettingsBack,
     ToggleSetting(u32),
@@ -151,6 +198,18 @@ pub enum Msg {
     ToggleLibraryFilter(u32),
     ClearCatalogFilters,
     ClearLibraryFilters,
+    CycleChoice(u32),
+    CheckUpdates,
+    RunNetworkTest,
+    TogglePairingCode,
+    BackupSettings,
+    RestoreSettings,
+    ResetSettings,
+    OpenInfo(u32),
+    CloseInfo,
+    OpenGallery(u64, u32),
+    CloseGallery,
+    CloseDetailsMenu,
     Noop,
 }
 
@@ -168,6 +227,8 @@ pub fn update(mut state: State, msg: Msg) -> State {
             state.profile_menu_open = false
             state.details_menu_open = false
             state.details_game = NO_GAME
+            state.gallery_game = NO_GAME
+            state.info_dialog = 0u32
         }
         .SelectProvider(provider) => state.provider = provider,
         .SignIn => {
@@ -179,6 +240,8 @@ pub fn update(mut state: State, msg: Msg) -> State {
             state.sort_filter_open = false
             state.details_game = NO_GAME
             state.details_menu_open = false
+            state.gallery_game = NO_GAME
+            state.info_dialog = 0u32
         }
         .SignOut => {
             state.signed_in = false
@@ -190,6 +253,8 @@ pub fn update(mut state: State, msg: Msg) -> State {
             state.sort_filter_open = false
             state.details_game = NO_GAME
             state.details_menu_open = false
+            state.gallery_game = NO_GAME
+            state.info_dialog = 0u32
         }
         .StartStream => {
             if state.signed_in {
@@ -201,6 +266,8 @@ pub fn update(mut state: State, msg: Msg) -> State {
                 state.details_menu_open = false
                 state.profile_menu_open = false
                 state.sort_filter_open = false
+                state.gallery_game = NO_GAME
+                state.info_dialog = 0u32
             }
         }
         .EndStream => {
@@ -228,12 +295,15 @@ pub fn update(mut state: State, msg: Msg) -> State {
                 state.details_menu_open = false
                 state.profile_menu_open = false
                 state.sort_filter_open = false
+                state.gallery_game = NO_GAME
             }
         }
         .CloseDetails => {
             state.details_game = NO_GAME
             state.details_menu_open = false
+            state.gallery_game = NO_GAME
         }
+        .CloseDetailsMenu => state.details_menu_open = false,
         .ToggleDetailsDesc => state.details_desc_open = !state.details_desc_open,
         .ToggleDetailsMenu => state.details_menu_open = !state.details_menu_open,
         .ToggleFavorite(ix) => {
@@ -248,16 +318,21 @@ pub fn update(mut state: State, msg: Msg) -> State {
             state.details_menu_open = false
         }
         .CloseProfileMenu => state.profile_menu_open = false,
+        .CloseApp => state.profile_menu_open = false,
         .OpenSettingsCategory(cat) => {
             state.settings_category = cat
             state.search_open = false
             state.profile_menu_open = false
+            state.info_dialog = 0u32
         }
         .SettingsBack => {
             state.settings_category = settings_parent(state.settings_category)
             state.search_open = false
         }
-        .ToggleSetting(bit) => state.bits = toggle_bit(state.bits, bit),
+        .ToggleSetting(bit) => {
+            state.bits = toggle_bit(state.bits, bit)
+            if bit == (1u32 << BIT_SPACE_UI) { state.profile_menu_open = false }
+        }
         .CycleStream(kind) => {
             if kind == 0u32 { state.stream_res = (state.stream_res + 1u32) % 4u32 }
             else if kind == 1u32 { state.stream_fps = (state.stream_fps + 1u32) % 3u32 }
@@ -280,6 +355,45 @@ pub fn update(mut state: State, msg: Msg) -> State {
         }
         .ClearCatalogFilters => state.catalog_filters = 0u32,
         .ClearLibraryFilters => state.library_filters = 0u32,
+        .CycleChoice(ix) => {
+            if ix < CH_COUNT.to_u32() {
+                let i = ix.to_u64()
+                state.choices[i] = state.choices[i] + 1u32
+            }
+        }
+        .CheckUpdates => state.update_checked = true,
+        .RunNetworkTest => state.network_result = true,
+        .TogglePairingCode => state.pairing_code = !state.pairing_code,
+        .BackupSettings => state.settings_notice = 2u32,
+        .RestoreSettings => state.settings_notice = 3u32,
+        .ResetSettings => {
+            state.bits = 1025u32
+            state.choices = [0u32; 17]
+            state.favorites = 1793u32
+            state.stream_res = 1u32
+            state.stream_fps = 1u32
+            state.stream_codec = 0u32
+            state.stream_color = 0u32
+            state.update_checked = false
+            state.network_result = false
+            state.pairing_code = false
+            state.settings_notice = 1u32
+        }
+        .OpenInfo(id) => {
+            state.info_dialog = id
+            state.profile_menu_open = false
+            state.sort_filter_open = false
+            state.details_menu_open = false
+        }
+        .CloseInfo => state.info_dialog = 0u32,
+        .OpenGallery(ix, shot) => {
+            if ix < 12u64 {
+                state.gallery_game = ix
+                state.gallery_shot = shot % 2u32
+                state.details_menu_open = false
+            }
+        }
+        .CloseGallery => state.gallery_game = NO_GAME,
         .SearchChanged { change } => {
             let _ = change
         }

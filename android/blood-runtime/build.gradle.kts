@@ -48,8 +48,8 @@ android {
         applicationId = "com.opencloudgaming.opennow.blood"
         minSdk = 28
         targetSdk = 37
-        versionCode = 3
-        versionName = "0.1.0-blood.3"
+        versionCode = 4
+        versionName = "0.1.0-blood.4"
         ndk {
             abiFilters += "arm64-v8a"
         }

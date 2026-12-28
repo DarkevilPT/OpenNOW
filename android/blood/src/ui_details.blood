@@ -58,8 +58,8 @@ fn genre_key(i: u64) -> str {
 }
 
 fn owned_label(kind: u32) -> str {
-    if kind == 1u32 { "Owned on Epic Games" }
-    else if kind == 2u32 { "Owned on HoYoPlay" }
+    if kind == 1u32 { "Owned on Epic" }
+    else if kind == 2u32 { "Owned on HoYo" }
     else if kind == 3u32 { "Owned on Ubisoft Connect" }
     else { "Owned on Steam" }
 }
@@ -69,7 +69,7 @@ fn ownership_row(mut v: ui.View<Msg>, ix: u64, s: App) {
     let chip = v.style(ui.Style {
         bg: .Some(col(C_ACCENT, 0.16)),
         radius: 14.0,
-        pad: pad_lrtb(10.0, 14.0, 8.0, 8.0),
+        pad: pad_lrtb(10.0, 10.0, 8.0, 8.0),
     })
     let lbl = txt(mut v, 13.0, ui.FACE_SEMIBOLD, C_TEXT, 1.0)
     v.col("ownership_wrap", ui.Box { w: .Fill, h: .Hug, align: .Start }) { mut v =>
@@ -97,7 +97,7 @@ fn genre_chips(mut v: ui.View<Msg>, ix: u64) {
     }
 }
 
-fn screenshot_card(mut v: ui.View<Msg>, key: str, img: ui.ImageId) {
+fn screenshot_card(mut v: ui.View<Msg>, key: str, img: ui.ImageId, ix: u64, shot: u32) {
     let card = v.style(ui.Style { radius: 14.0, clip_children: true, bg: .Some(ink(0x000000u32)) })
     let badge = v.style(ui.Style { bg: .Some(black(0.72)), radius: 10.0 })
     v.stack(key, ui.Box { w: .Fixed(288.0), h: .Fixed(162.0), style: card }) { mut v =>
@@ -116,6 +116,7 @@ fn screenshot_card(mut v: ui.View<Msg>, key: str, img: ui.ImageId) {
             }
         }
     }
+    v.on_click(Msg.OpenGallery(ix, shot))
 }
 
 fn screenshots_section(mut v: ui.View<Msg>, ix: u64, s: App) {
@@ -124,8 +125,8 @@ fn screenshots_section(mut v: ui.View<Msg>, ix: u64, s: App) {
     v.col("screenshots", ui.Box { w: .Fill, h: .Hug, gap: 9.0 }) { mut v =>
         v.text("title", "Screenshots", title_st)
         v.row("gallery", ui.Box { w: .Fill, h: .Hug, gap: 10.0, style: clip }) { mut v =>
-            screenshot_card(mut v, "shot0", s.assets.art.shots_a[ix])
-            screenshot_card(mut v, "shot1", s.assets.art.shots_b[ix])
+            screenshot_card(mut v, "shot0", s.assets.art.shots_a[ix], ix, 0u32)
+            screenshot_card(mut v, "shot1", s.assets.art.shots_b[ix], ix, 1u32)
         }
     }
 }
@@ -187,7 +188,7 @@ fn detail_rows(mut v: ui.View<Msg>, ix: u64) {
 fn launch_options(mut v: ui.View<Msg>, ix: u64, s: App) {
     let kind = game_store_kind(ix)
     let lbl_muted = txt(mut v, 12.0, ui.FACE_BOLD, C_MUTED, 1.0)
-    let name_st = txt(mut v, 14.0, ui.FACE_SEMIBOLD, C_TEXT, 1.0)
+    let name_st = txt(mut v, 16.0, ui.FACE_SEMIBOLD, C_TEXT, 1.0)
     let details_st = txt(mut v, 12.0, ui.FACE_REGULAR, C_MUTED, 1.0)
     let row_style = v.style(ui.Style {
         bg: .Some(col(C_ACCENT, 0.18)),
@@ -209,12 +210,16 @@ fn launch_options(mut v: ui.View<Msg>, ix: u64, s: App) {
                 v.text_box("sub", "Default - Owned - Controller, Mouse and keyboard", .Fill, .Hug, details_st)
             }
         }
+        v.on_click(Msg.StartStream)
     }
 }
 
 fn details_footer(mut v: ui.View<Msg>, s: App) {
-    let bar = v.style(ui.Style { bg: .Some(ink(C_PANEL)) })
-    let clear_style = v.style(ui.Style { opacity: 0.62 })
+    let bar = v.style(ui.Style {
+        bg: .Some(ink(C_PANEL)),
+        pad: pad_lrtb(0.0, 0.0, 0.0, s.insets.bottom),
+    })
+    let clear_style = v.style(ui.Style { opacity: 0.58 })
     let more_bg = v.style(ui.Style { bg: .Some(black(0.58)), radius: 24.0 })
     let play_bg = v.style(ui.Style { bg: .Some(ink(C_ACCENT)), radius: 28.0 })
     let play_txt = txt(mut v, 16.0, ui.FACE_SEMIBOLD, 0x000000u32, 1.0)
@@ -276,7 +281,7 @@ pub fn details_sheet(mut v: ui.View<Msg>, s: App) {
         bg: .Some(ink(0x0e1317u32)),
     })
     let shade = v.style(ui.Style {
-        gradient: .Some(ui.Gradient { from: black(0.0), to: black(0.78), vertical: true }),
+        gradient: .Some(ui.Gradient { from: black(0.0), to: black(0.75), vertical: true }),
     })
     let title_st = txt(mut v, 24.0, ui.FACE_BOLD, C_TEXT, 1.0)
     let pub_st = txt(mut v, 14.0, ui.FACE_REGULAR, C_TEXT, 0.88)
@@ -293,7 +298,12 @@ pub fn details_sheet(mut v: ui.View<Msg>, s: App) {
                 radii: top_radii(24.0),
                 clip_children: true,
             })
-            v.col("sheet", ui.Box { w: .Fill, h: .Fixed(sheet_h), style: sheet_style }) { mut v =>
+            v.col("sheet", ui.Box {
+                w: .Fill,
+                h: .Fixed(sheet_h),
+                pad: pad_lrtb(s.insets.left, s.insets.right, 0.0, 0.0),
+                style: sheet_style,
+            }) { mut v =>
                 v.row("handle_row", ui.Box {
                     w: .Fill,
                     h: .Hug,
@@ -329,7 +339,9 @@ pub fn details_sheet(mut v: ui.View<Msg>, s: App) {
                                 style: art_frame,
                             }) { mut v =>
                                 v.image("image", ui.Size { w: inner_w, h: art_h }, s.assets.art.wides[ix])
-                                v.rect("shade", ui.Box { w: .Fill, h: .Fill, style: shade })
+                                v.row("shade_anchor", ui.Box { w: .Fill, h: .Fill, align: .End }) { mut v =>
+                                    v.rect("shade", ui.Box { w: .Fill, h: .Fixed(art_h * 0.60), style: shade })
+                                }
                                 v.col("title_overlay", ui.Box {
                                     w: .Fill,
                                     h: .Fill,
@@ -375,12 +387,12 @@ pub fn details_sheet(mut v: ui.View<Msg>, s: App) {
                     h: .Fill,
                     align: .Start,
                     justify: .End,
-                    pad: pad_lrtb(70.0, 0.0, 0.0, 84.0),
+                    pad: pad_lrtb(70.0 + s.insets.left, 0.0, 0.0, 84.0 + s.insets.bottom),
                 }) { mut v =>
                     let menu = v.style(ui.Style {
-                        bg: .Some(ink(0x211f26u32)),
-                        radius: 8.0,
-                        pad: pad_lrtb(0.0, 0.0, 6.0, 6.0),
+                        bg: .Some(ink(C_PANEL)),
+                        radius: 4.0,
+                        pad: pad_lrtb(0.0, 0.0, 8.0, 8.0),
                     })
                     let favorite = has_bit(s.state.favorites, bit_at(ix))
                     let label = if favorite { "Remove bookmark" } else { "Bookmark" }
@@ -393,8 +405,8 @@ pub fn details_sheet(mut v: ui.View<Msg>, s: App) {
                             gap: 12.0,
                             pad: pad_lrtb(12.0, 12.0, 0.0, 0.0),
                         }) { mut v =>
-                            v.canvas_static("bookmark_icon", ui.Size { w: 20.0, h: 20.0 }, |mut c| {
-                                bookmark_mark(mut c, 20.0, if favorite { C_ACCENT } else { C_MUTED }, favorite, 1.0)
+                            v.canvas_static("bookmark_icon", ui.Size { w: 24.0, h: 24.0 }, |mut c| {
+                                bookmark_mark(mut c, 24.0, if favorite { C_ACCENT } else { C_MUTED }, favorite, 1.0)
                             })
                             v.text("label", label, item_lbl)
                         }
@@ -420,17 +432,70 @@ pub fn stream_page(mut v: ui.View<Msg>, s: App) {
         color: .Some(ink(C_TEXT)),
         font: ui.Font.sized(13.0, ui.FACE_SEMIBOLD),
     })
+    v.key(.Escape, ui.Mods {}, Msg.EndStream)
     v.col("stream_root", ui.Box {
         w: .Fill,
         h: .Fill,
         align: .Center,
         justify: .Center,
         gap: 12.0,
-        pad: pad_all(24.0),
+        pad: pad_lrtb(24.0 + s.insets.left, 24.0 + s.insets.right,
+            24.0 + s.insets.top, 24.0 + s.insets.bottom),
         style: root,
     }) { mut v =>
         v.text("title", game_title(ix), title_st)
         v.text("status", "Preparing cloud session", sub_st)
         v.button_box("exit_stream", "Exit stream", .Hug, .Fixed(40.0), exit_style, Msg.EndStream)
+    }
+}
+
+/// Fullscreen screenshot viewer opened from the game details gallery.
+pub fn gallery_overlay(mut v: ui.View<Msg>, s: App) {
+    let ix = s.state.gallery_game
+    if ix >= 12u64 { return }
+    let shot = s.state.gallery_shot % 2u32
+    let img = if shot == 0u32 { s.assets.art.shots_a[ix] } else { s.assets.art.shots_b[ix] }
+    let avail_w = v.width() - 32.0 - s.insets.left - s.insets.right
+    let img_w = if avail_w > 0.0 { avail_w } else { 320.0 }
+    let img_h = img_w * 9.0 / 16.0
+    let frame = v.style(ui.Style { radius: 14.0, clip_children: true, bg: .Some(ink(0x000000u32)) })
+    let close_bg = v.style(ui.Style { bg: .Some(black(0.58)), radius: 24.0 })
+    let title_st = txt(mut v, 18.0, ui.FACE_BOLD, C_WHITE, 1.0)
+    let cap_st = txt_align(mut v, 12.0, ui.FACE_REGULAR, C_MUTED, 1.0, ui.TextAlign.Center)
+    v.stack("gallery_overlay", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+        v.rect("backdrop", ui.Box {
+            w: .Fill,
+            h: .Fill,
+            style: v.style(ui.Style { bg: .Some(black(0.96)) }),
+        })
+        v.col("gallery_page", ui.Box {
+            w: .Fill,
+            h: .Fill,
+            align: .Center,
+            justify: .Center,
+            gap: 16.0,
+            pad: pad_lrtb(16.0 + s.insets.left, 16.0 + s.insets.right,
+                16.0 + s.insets.top, 16.0 + s.insets.bottom),
+        }) { mut v =>
+            v.row("gallery_top", ui.Box { w: .Fill, h: .Hug, align: .Center, gap: 12.0 }) { mut v =>
+                v.text_box("gallery_title", game_title(ix), .Fill, .Hug, title_st)
+                v.row("gallery_close", ui.Box {
+                    w: .Fixed(48.0),
+                    h: .Fixed(48.0),
+                    align: .Center,
+                    justify: .Center,
+                    style: close_bg,
+                }) { mut v =>
+                    v.image_styled("close_icon", ui.Size { w: 24.0, h: 24.0 }, s.assets.clear,
+                        v.style(ui.Style { opacity: 0.92 }))
+                }
+                v.on_click(Msg.CloseGallery)
+            }
+            v.stack("gallery_frame", ui.Box { w: .Fill, h: .Fixed(img_h), style: frame }) { mut v =>
+                v.image("gallery_image", ui.Size { w: img_w, h: img_h }, img)
+            }
+            v.on_click(Msg.OpenGallery(ix, 1u32 - shot))
+            v.text("gallery_caption", if shot == 0u32 { "Screenshot 1 of 2 · Tap image to switch" } else { "Screenshot 2 of 2 · Tap image to switch" }, cap_st)
+        }
     }
 }

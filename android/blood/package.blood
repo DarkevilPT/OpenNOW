@@ -18,6 +18,9 @@ Package {
             "blood_android_close",
             "blood_android_event",
             "blood_android_snapshot",
+            "blood_android_asset_image",
+            "blood_android_finish",
+            "blood_android_insets",
         ]
         common: Link {
             c_sources: [
@@ -27,6 +30,7 @@ Package {
                 "android/host/text_android.c",
                 "android/host/text_atlas_android.c",
                 "android/host/bootstrap_android.c",
+                "android/host/image_decode.c",
             ]
             include_dirs: ["android"]
             c_flags: ["-std=c23"]

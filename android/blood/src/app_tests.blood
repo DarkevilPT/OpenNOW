@@ -58,3 +58,34 @@ test "snow preference is local-shell state and cannot change mid-stream" {
     )
     assert !unchanged.snow_enabled
 }
+
+test "local settings choices cycle and reset restores defaults" {
+    let state = opennow_android_blood.State { signed_in: true, page: .Settings }
+    let chosen = opennow_android_blood.update(
+        mut state,
+        opennow_android_blood.Msg.CycleChoice(opennow_android_blood.CH_APP_LANGUAGE),
+    )
+    assert chosen.choices[0u64] == 1u32
+    let checked = opennow_android_blood.update(mut chosen, opennow_android_blood.Msg.CheckUpdates)
+    assert checked.update_checked
+    let tested = opennow_android_blood.update(mut checked, opennow_android_blood.Msg.RunNetworkTest)
+    assert tested.network_result
+    let paired = opennow_android_blood.update(mut tested, opennow_android_blood.Msg.TogglePairingCode)
+    assert paired.pairing_code
+    let reset = opennow_android_blood.update(mut paired, opennow_android_blood.Msg.ResetSettings)
+    assert reset.choices[0u64] == 0u32
+    assert !reset.update_checked && !reset.network_result && !reset.pairing_code
+    assert reset.bits == 1025u32 && reset.settings_notice == 1u32
+}
+
+test "gallery and information overlays keep independent state" {
+    let state = opennow_android_blood.State { signed_in: true, details_game: 3u64 }
+    let gallery = opennow_android_blood.update(mut state, opennow_android_blood.Msg.OpenGallery(3u64, 1u32))
+    assert gallery.gallery_game == 3u64 && gallery.gallery_shot == 1u32
+    let closed_gallery = opennow_android_blood.update(mut gallery, opennow_android_blood.Msg.CloseGallery)
+    assert closed_gallery.gallery_game == opennow_android_blood.NO_GAME && closed_gallery.details_game == 3u64
+    let info = opennow_android_blood.update(mut closed_gallery, opennow_android_blood.Msg.OpenInfo(opennow_android_blood.INFO_CODEC_DIAG))
+    assert info.info_dialog == opennow_android_blood.INFO_CODEC_DIAG
+    let closed_info = opennow_android_blood.update(mut info, opennow_android_blood.Msg.CloseInfo)
+    assert closed_info.info_dialog == 0u32 && closed_info.details_game == 3u64
+}

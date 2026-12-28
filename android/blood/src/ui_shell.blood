@@ -3,10 +3,12 @@ namespace opennow_android_blood
 pub fn profile_badge(mut v: ui.View<Msg>, key: str, size: f32) {
     let initial_style = txt_align(mut v, if size >= 56.0 { 19.0 } else { 16.0 },
         if size >= 56.0 { ui.FACE_BOLD } else { ui.FACE_SEMIBOLD }, C_ON_ACCENT, 1.0, ui.TextAlign.Center)
-    v.stack(key, ui.Box { w: .Fixed(size), h: .Fixed(size) }) { mut v =>
-        v.canvas_static("cookie", ui.Size { w: size, h: size }, |mut c| {
-            cookie_fill(mut c, size, C_ACCENT)
-        })
+    let disc = v.style(ui.Style {
+        bg: .Some(ink(C_ACCENT)),
+        radius: size * 0.5,
+        clip_children: true,
+    })
+    v.stack(key, ui.Box { w: .Fixed(size), h: .Fixed(size), style: disc }) { mut v =>
         v.row("initial_center", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v =>
             v.text_box("initial", "O", .Fixed(size), .Hug, initial_style)
         }
@@ -17,11 +19,11 @@ pub fn profile_badge(mut v: ui.View<Msg>, key: str, size: f32) {
 fn top_bar(mut v: ui.View<Msg>, s: App) {
     let bar = v.style(ui.Style {
         bg: .Some(black(0.16)),
-        radius: 24.0,
+        radius: 14.0,
         pad: pad_lrtb(12.0, 12.0, 7.0, 7.0),
     })
     let control = v.style(ui.Style { bg: .Some(white(0.10)), radius: 14.0 })
-    v.col("top_wrap", ui.Box { w: .Fill, h: .Hug, pad: pad_lrtb(8.0, 8.0, 8.0, 5.0) }) { mut v =>
+    v.col("top_wrap", ui.Box { w: .Fill, h: .Hug, pad: pad_lrtb(8.0, 8.0, 8.0 + s.insets.top, 5.0) }) { mut v =>
         v.row("top_bar", ui.Box { w: .Fill, h: .Fixed(54.0), align: .Center, style: bar }) { mut v =>
             v.row("profile_hit", ui.Box {
                 w: .Fixed(40.0),
@@ -59,20 +61,20 @@ fn top_bar(mut v: ui.View<Msg>, s: App) {
 
 /// One Material 3 navigation bar item: an indicator pill behind the icon plus its label.
 fn nav_item(mut v: ui.View<Msg>, key: str, label: str, icon: ui.ImageId, selected: bool, move msg: Msg) {
-    let pill_on = v.style(ui.Style { bg: .Some(ink(C_NAV_PILL)), radius: 16.0 })
-    let icon_on = v.style(ui.Style { opacity: 1.0 })
-    let icon_off = v.style(ui.Style { opacity: 0.56 })
-    let label_on = txt(mut v, 12.0, ui.FACE_MEDIUM, C_TEXT, 1.0)
+    let pill_on = v.style(ui.Style { bg: .Some(col(C_NAV_PILL, 0.20)), radius: 16.0 })
+    let icon_on = v.style(ui.Style { opacity: 1.0, scale: 1.14 })
+    let icon_off = v.style(ui.Style { opacity: 0.60 })
+    let label_on = txt(mut v, 12.0, F_XBOLD, C_WHITE, 1.0)
     let label_off = txt(mut v, 12.0, ui.FACE_MEDIUM, C_MUTED, 1.0)
     v.col(key, ui.Box { w: .Fill, h: .Hug, gap: 4.0, align: .Center }) { mut v =>
         if selected {
             v.row("pill", ui.Box { w: .Fixed(64.0), h: .Fixed(32.0), align: .Center, justify: .Center, style: pill_on }) { mut v =>
-                v.image_styled("glyph", ui.Size { w: 22.0, h: 22.0 }, icon, icon_on)
+                v.image_styled("glyph", ui.Size { w: 24.0, h: 24.0 }, icon, icon_on)
             }
             v.text("label", label, label_on)
         } else {
             v.row("pill", ui.Box { w: .Fixed(64.0), h: .Fixed(32.0), align: .Center, justify: .Center }) { mut v =>
-                v.image_styled("glyph", ui.Size { w: 22.0, h: 22.0 }, icon, icon_off)
+                v.image_styled("glyph", ui.Size { w: 24.0, h: 24.0 }, icon, icon_off)
             }
             v.text("label", label, label_off)
         }
@@ -82,8 +84,8 @@ fn nav_item(mut v: ui.View<Msg>, key: str, label: str, icon: ui.ImageId, selecte
 
 /// Bottom `NavigationBar`: Store, Search (action), Library, Settings.
 fn bottom_nav(mut v: ui.View<Msg>, s: App) {
-    let bar = v.style(ui.Style { bg: .Some(ink(C_BG)), pad: pad_lrtb(0.0, 0.0, 8.0, 23.0) })
-    v.col("nav_wrap", ui.Box { w: .Fill, h: .Hug, style: bar }) { mut v =>
+    let bar = v.style(ui.Style { bg: .Some(ink(C_BG)), pad: pad_lrtb(0.0, 0.0, 0.0, s.insets.bottom) })
+    v.col("nav_wrap", ui.Box { w: .Fill, h: .Fixed(80.0 + s.insets.bottom), justify: .Center, style: bar }) { mut v =>
         v.row("tabs", ui.Box { w: .Fill, h: .Hug, align: .Center }) { mut v =>
             nav_item(mut v, "nav_store", "Store", s.assets.store, s.state.page == .Home, Msg.Navigate(.Home))
             nav_item(mut v, "nav_search", "Search", s.assets.search, false, Msg.OpenSearch)
@@ -144,7 +146,7 @@ pub fn search_field(mut v: ui.View<Msg>, s: App, placeholder: str) {
                     mic_mark(mut c, 22.0, C_MUTED)
                 })
             }
-            v.on_click(Msg.Noop)
+            v.on_click(Msg.OpenSearch)
         }
     }
 }
@@ -200,21 +202,21 @@ pub fn donate_button(mut v: ui.View<Msg>) {
         color: .Some(ink(C_ON_ACCENT)),
         font: ui.Font.sized(13.0, ui.FACE_SEMIBOLD),
     })
-    v.button_box("donate_btn", "Donate", .Hug, .Fixed(40.0), s, Msg.Noop)
+    v.button_box("donate_btn", "Donate", .Hug, .Fixed(40.0), s, Msg.OpenInfo(INFO_DONATE))
 }
 
 /// Profile dropdown anchored below the app bar (TopBarProfileMenu).
 fn profile_menu_overlay(mut v: ui.View<Msg>, s: App) {
     let panel = v.style(ui.Style {
         bg: .Some(ink(C_MENU)),
-        radius: 8.0,
+        radius: 4.0,
         pad: pad_lrtb(0.0, 0.0, 6.0, 6.0),
     })
     v.stack("profile_overlay", ui.Box { w: .Fill, h: .Fill }) { mut v =>
-        v.rect("scrim", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { bg: .Some(black(0.20)) }) })
+        v.rect("scrim", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { bg: .Some(black(0.01)) }) })
         v.on_click(Msg.CloseProfileMenu)
         v.col("anchor", ui.Box { w: .Fill, h: .Fill, justify: .Start }) { mut v =>
-            v.col("anchor_row", ui.Box { w: .Fill, h: .Hug, pad: pad_lrtb(8.0, 8.0, 67.0, 0.0), align: .Start }) { mut v =>
+            v.col("anchor_row", ui.Box { w: .Fill, h: .Hug, pad: pad_lrtb(8.0 + s.insets.left, 8.0 + s.insets.right, 67.0 + s.insets.top, 0.0), align: .Start }) { mut v =>
                 v.col("profile_menu", ui.Box { w: .Fixed(276.0), h: .Hug, style: panel }) { mut v =>
                     v.col("menu_header", ui.Box { w: .Fill, h: .Hug, gap: 3.0, pad: pad_lrtb(16.0, 16.0, 10.0, 10.0) }) { mut v =>
                         let t = txt(mut v, 14.0, F_XBOLD, C_TEXT, 1.0)
@@ -225,7 +227,7 @@ fn profile_menu_overlay(mut v: ui.View<Msg>, s: App) {
                     v.rect("divider", ui.Box { w: .Fill, h: .Fixed(1.0), style: v.style(ui.Style { bg: .Some(white(0.10)) }) })
                     profile_menu_item_space(mut v, s)
                     profile_menu_item(mut v, "settings_item", "Settings", true, Msg.Navigate(.Settings))
-                    profile_menu_item(mut v, "close_item", "Close OpenNOW", false, Msg.SignOut)
+                    profile_menu_item(mut v, "close_item", "Close OpenNOW", false, Msg.CloseApp)
                 }
             }
         }
@@ -233,7 +235,7 @@ fn profile_menu_overlay(mut v: ui.View<Msg>, s: App) {
 }
 
 fn profile_menu_item(mut v: ui.View<Msg>, key: str, label: str, accent_text: bool, move msg: Msg) {
-    let st = txt(mut v, 14.0, if accent_text { F_XBOLD } else { ui.FACE_SEMIBOLD }, C_TEXT, 1.0)
+    let st = txt(mut v, 14.0, if accent_text { F_XBOLD } else { ui.FACE_SEMIBOLD }, if accent_text { C_ACCENT } else { C_TEXT }, 1.0)
     v.row(key, ui.Box { w: .Fill, h: .Fixed(48.0), align: .Center, pad: pad_lrtb(16.0, 16.0, 0.0, 0.0) }) { mut v =>
         v.text("label", label, st)
     }

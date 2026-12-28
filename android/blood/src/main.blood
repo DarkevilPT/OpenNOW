@@ -4,6 +4,8 @@ pub struct App {
     pub state: State = State {}
     pub search: ui.TextField = ui.TextField {}
     pub assets: Assets = Assets {}
+    pub insets: SafeInsets = SafeInsets {}
+    pub exit_requested: bool = false
 }
 
 struct Runtime {
@@ -24,7 +26,30 @@ pub fn draw_app(mut v: ui.View<Msg>, s: App) {
     }
     let root = v.style(ui.Style { bg: .Some(ink(C_BG)) })
     v.stack("shell_root", ui.Box { w: .Fill, h: .Fill, style: root }) { mut v =>
-        v.col("shell_main", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+        if s.state.info_dialog != 0u32 {
+            v.key(.Escape, ui.Mods {}, Msg.CloseInfo)
+        } else if s.state.gallery_game != NO_GAME {
+            v.key(.Escape, ui.Mods {}, Msg.CloseGallery)
+        } else if s.state.details_game != NO_GAME {
+            if s.state.details_menu_open {
+                v.key(.Escape, ui.Mods {}, Msg.CloseDetailsMenu)
+            } else {
+                v.key(.Escape, ui.Mods {}, Msg.CloseDetails)
+            }
+        } else if s.state.sort_filter_open {
+            v.key(.Escape, ui.Mods {}, Msg.CloseSortFilter)
+        } else if s.state.profile_menu_open {
+            v.key(.Escape, ui.Mods {}, Msg.CloseProfileMenu)
+        } else if s.state.search_open {
+            v.key(.Escape, ui.Mods {}, Msg.ClearSearch)
+        } else if s.state.page == .Settings && s.state.settings_category != NO_SETTINGS_CATEGORY {
+            v.key(.Escape, ui.Mods {}, Msg.SettingsBack)
+        }
+        v.col("shell_main", ui.Box {
+            w: .Fill,
+            h: .Fill,
+            pad: pad_lrtb(s.insets.left, s.insets.right, 0.0, 0.0),
+        }) { mut v =>
             top_bar(mut v, s)
             v.col("page", ui.Box { w: .Fill, h: .Fill, gap: 0.0 }) { mut v =>
                 match s.state.page {
@@ -45,6 +70,12 @@ pub fn draw_app(mut v: ui.View<Msg>, s: App) {
         } else if s.state.profile_menu_open {
             profile_menu_overlay(mut v, s)
         }
+        if s.state.info_dialog != 0u32 {
+            info_dialog_overlay(mut v, s)
+        }
+        if s.state.gallery_game != NO_GAME {
+            gallery_overlay(mut v, s)
+        }
     }
 }
 
@@ -52,8 +83,28 @@ fn draw(s: App, mut v: ui.View<Msg>) {
     draw_app(mut v, s)
 }
 
+fn search_input_id(page: Page) -> ui.Id {
+    let root = ui.key("shell_root").child("shell_main").child("page")
+    if page == .Settings {
+        root.child("settings_root").child("settings_search_wrap").child("search_field").child("search_input")
+    } else if page == .Library {
+        root.child("library_scroll").child("library").child("search_wrap").child("search_field").child("search_input")
+    } else {
+        root.child("store_scroll").child("store").child("search_wrap").child("search_field").child("search_input")
+    }
+}
+
 fn on(mut s: App, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> from {} {
     match msg {
+        .OpenSearch => {
+            let page = s.state.page
+            s.state = update(mut s.state, .OpenSearch)
+            cmds.focus(search_input_id(page))
+        }
+        .CloseApp => {
+            s.state = update(mut s.state, .CloseApp)
+            s.exit_requested = true
+        }
         .SearchChanged { change } => {
             let _ = s.search.apply_change(change)
             if s.search.value.len() == 0u64 { s.state.search_open = false }
@@ -116,7 +167,7 @@ pub fn android_event(
     now_ns: u64,
     reduce_motion: bool,
     text: [u8],
-) -> u32 needs { ui.WindowHost } {
+) -> u32 needs { ui.WindowHost, AssetImage, AndroidLifecycle, AndroidInsets } {
     let _ = (mods, a, b, reduce_motion, text)
     let ev = ui.engine.HostEvent { kind, mods, a, b, t_ns: now_ns }
     std.hot.try_with_box_mut<Runtime, u32>(handle, |mut runtime| {
@@ -126,7 +177,19 @@ pub fn android_event(
         if !runtime.app.assets.loaded {
             runtime.app.assets = load_assets(handle, mut runtime.app.assets)
         }
+        let refresh = if kind == ui.engine.EV_MOVE { 0u64 } else { 1u64 }
+        let packed = AndroidInsets.insets(handle, refresh)
+        runtime.app.insets = SafeInsets {
+            top: ((packed & 0xFFFFu64).to_f32()) / 16.0,
+            bottom: (((packed >> 16u64) & 0xFFFFu64).to_f32()) / 16.0,
+            left: (((packed >> 32u64) & 0xFFFFu64).to_f32()) / 16.0,
+            right: (((packed >> 48u64) & 0xFFFFu64).to_f32()) / 16.0,
+        }
         ui.android.route_with(mut runtime.surface.inner.window, mut runtime.app, ev, draw, on)
+        if runtime.app.exit_requested {
+            runtime.app.exit_requested = false
+            let _ = AndroidLifecycle.finish(handle)
+        }
         if kind == ui.engine.EV_TICK {
             ui.android.Surface.frame_with(mut runtime.surface, runtime.app, handle, draw)
         }

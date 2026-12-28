@@ -1,6 +1,17 @@
 namespace opennow_android_blood
 
-/// Uploaded bitmaps for the Android app's tab/control icons and the generated catalogue artwork.
+/// Uploaded bitmaps for the Android app's icons and catalogue artwork.
+extern service AssetImage {
+    fn load(handle: u64, ix: u64) -> u64 = "blood_android_asset_image";
+}
+
+extern service AndroidLifecycle {
+    fn finish(handle: u64) -> u64 = "blood_android_finish";
+}
+
+extern service AndroidInsets {
+    fn insets(handle: u64, refresh: u64) -> u64 = "blood_android_insets";
+}
 @derive(Copy)
 pub struct Art {
     pub posters: [ui.ImageId; 12] = [ui.ImageId.none(); 12]
@@ -64,7 +75,13 @@ fn upload(handle: u64, ix: u64) -> ui.ImageId needs { ui.WindowHost } {
     ui.ImageId { raw: raw.to_u32() }
 }
 
-pub fn load_assets(handle: u64, mut a: Assets) -> Assets needs { ui.WindowHost } {
+fn upload_art(handle: u64, ix: u64) -> ui.ImageId needs { AssetImage } {
+    let raw = AssetImage.load(handle, ix)
+    if raw == 0u64 { return ui.ImageId.none() }
+    ui.ImageId { raw: raw.to_u32() }
+}
+
+pub fn load_assets(handle: u64, mut a: Assets) -> Assets needs { ui.WindowHost, AssetImage } {
     if a.loaded { return a }
     a.logo = upload(handle, ASSET_LOGO)
     a.store = upload(handle, ASSET_STORE)
@@ -78,10 +95,10 @@ pub fn load_assets(handle: u64, mut a: Assets) -> Assets needs { ui.WindowHost }
     a.up = upload(handle, ASSET_UP)
     let i = 0u64
     while i < 12u64 {
-        a.art.posters[i] = upload(handle, ART_POSTER_BASE + i)
-        a.art.wides[i] = upload(handle, ART_WIDE_BASE + i)
-        a.art.shots_a[i] = upload(handle, ART_SHOT_A_BASE + i)
-        a.art.shots_b[i] = upload(handle, ART_SHOT_B_BASE + i)
+        a.art.posters[i] = upload_art(handle, ART_POSTER_BASE + i)
+        a.art.wides[i] = upload_art(handle, ART_WIDE_BASE + i)
+        a.art.shots_a[i] = upload_art(handle, ART_SHOT_A_BASE + i)
+        a.art.shots_b[i] = upload_art(handle, ART_SHOT_B_BASE + i)
         i += 1u64
     }
     let j = 0u64

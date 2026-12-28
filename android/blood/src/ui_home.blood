@@ -15,7 +15,7 @@ fn grid_card_width(width: f32, cols: u64) -> f32 {
 
 fn poster_stack(mut v: ui.View<Msg>, key: str, ix: u64, w: f32, h: f32, s: App) {
     let frame = v.style(ui.Style {
-        radius: 12.0,
+        radius: 8.0,
         clip_children: true,
         bg: .Some(ink(0x0e1317u32)),
     })
@@ -66,32 +66,45 @@ fn rail_section(mut v: ui.View<Msg>, key: str, title: str, source: u32, s: App) 
 }
 
 fn hero_section(mut v: ui.View<Msg>, s: App, width: f32) {
-    let hero_h = (width - 32.0) * 0.5
+    let hero_w = width - 32.0
+    let hero_h = hero_w * 0.5
     let hx = hero_game(s.state.hero % 5u64)
     v.col("hero_section", ui.Box { w: .Fill, h: .Hug, gap: 12.0 }) { mut v =>
         v.col("hero_heading", ui.Box { w: .Fill, h: .Hug, pad: pad_lrtb(16.0, 16.0, 0.0, 0.0) }) { mut v =>
             section_header(mut v, "new_games_header", "New games added", "Latest additions to GeForce NOW")
         }
         v.col("hero_pad", ui.Box { w: .Fill, h: .Hug, pad: pad_lrtb(16.0, 16.0, 0.0, 0.0) }) { mut v =>
-            let card = v.style(ui.Style { radius: 24.0, clip_children: true, bg: .Some(ink(0x0e1317u32)) })
-            let shade = v.style(ui.Style {
-                gradient: .Some(ui.Gradient { from: black(0.0), to: black(0.78), vertical: true }),
+            let card = v.style(ui.Style { radius: 16.0, clip_children: true, bg: .Some(ink(C_PANEL)) })
+            let shade_h = v.style(ui.Style {
+                gradient: .Some(ui.Gradient { from: black(0.88), to: black(0.0), vertical: false }),
+            })
+            let shade_v = v.style(ui.Style {
+                gradient: .Some(ui.Gradient { from: col(C_BG, 0.0), to: col(C_BG, 0.85), vertical: true }),
             })
             let title_style = txt(mut v, 22.0, ui.FACE_BOLD, C_WHITE, 1.0)
-            let sub_style = txt(mut v, 13.0, ui.FACE_REGULAR, C_WHITE, 0.76)
-            let pill = v.style(ui.Style { bg: .Some(black(0.58)), radius: 16.0, pad: pad_xy(9.0, 7.0) })
+            let sub_style = txt(mut v, 12.0, ui.FACE_MEDIUM, C_WHITE, 0.72)
+            let pill = v.style(ui.Style { bg: .Some(black(0.58)), radius: 9.5, pad: pad_lrtb(9.0, 9.0, 7.0, 7.0) })
             v.stack("hero_card", ui.Box { w: .Fill, h: .Fixed(hero_h), style: card }) { mut v =>
-                v.image("art", ui.Size { w: width - 32.0, h: hero_h }, s.assets.art.wides[hx])
-                v.rect("shade", ui.Box { w: .Fill, h: .Fill, style: shade })
-                v.col("hero_text", ui.Box {
+                v.image("art", ui.Size { w: hero_w, h: hero_h }, s.assets.art.wides[hx])
+                v.rect("shade_h", ui.Box { w: .Fill, h: .Fill, style: shade_h })
+                v.row("shade_v_anchor", ui.Box { w: .Fill, h: .Fill, align: .End }) { mut v =>
+                    v.rect("shade_v", ui.Box { w: .Fill, h: .Fixed(hero_h * 0.55), style: shade_v })
+                }
+                v.row("hero_text_anchor", ui.Box {
                     w: .Fill,
                     h: .Fill,
-                    gap: 3.0,
-                    justify: .End,
-                    pad: pad_all(18.0),
+                    align: .End,
+                    justify: .Start,
                 }) { mut v =>
-                    v.text("title", game_title(hx), title_style)
-                    v.text("studio", game_publisher(hx), sub_style)
+                    v.col("hero_text", ui.Box {
+                        w: .Fixed(hero_w * 0.74),
+                        h: .Hug,
+                        gap: 5.0,
+                        pad: pad_all(18.0),
+                    }) { mut v =>
+                        v.text_box("title", game_title(hx), .Fill, .Hug, title_style)
+                        v.text_box("studio", game_publisher(hx), .Fill, .Hug, sub_style)
+                    }
                 }
                 v.row("dots_anchor", ui.Box {
                     w: .Fill,
@@ -101,13 +114,16 @@ fn hero_section(mut v: ui.View<Msg>, s: App, width: f32) {
                     pad: pad_lrtb(0.0, 14.0, 0.0, 14.0),
                 }) { mut v =>
                     v.row("dots", ui.Box { w: .Hug, h: .Hug, gap: 5.0, align: .Center, style: pill }) { mut v =>
-                        let dot_on = v.style(ui.Style { bg: .Some(ink(C_ACCENT)), radius: 3.0 })
-                        let dot_off = v.style(ui.Style { bg: .Some(white(0.38)), radius: 3.0 })
+                        let dot_on = v.style(ui.Style { bg: .Some(ink(C_ACCENT)), radius: 2.5 })
+                        let dot_track = v.style(ui.Style { bg: .Some(col(C_ACCENT, 0.28)), radius: 2.5 })
+                        let dot_off = v.style(ui.Style { bg: .Some(white(0.38)), radius: 2.5 })
                         let i = 0u64
                         while i < 5u64 {
                             let dk = if i == 0u64 { "d0" } else if i == 1u64 { "d1" } else if i == 2u64 { "d2" } else if i == 3u64 { "d3" } else { "d4" }
                             if i == s.state.hero % 5u64 {
-                                v.rect(dk, ui.Box { w: .Fixed(22.0), h: .Fixed(5.0), style: dot_on })
+                                v.stack(dk, ui.Box { w: .Fixed(22.0), h: .Fixed(5.0), style: dot_track }) { mut v =>
+                                    v.rect("fill", ui.Box { w: .Fixed(22.0), h: .Fixed(5.0), style: dot_on })
+                                }
                             } else {
                                 v.rect(dk, ui.Box { w: .Fixed(6.0), h: .Fixed(5.0), style: dot_off })
                             }
@@ -148,11 +164,11 @@ fn game_grid(mut v: ui.View<Msg>, key: str, s: App, width: f32, query: str, libr
                             else { catalog_result_at(s.state, query, idx) }
                         let cell_key = if c == 0u64 { "c0" } else if c == 1u64 { "c1" } else if c == 2u64 { "c2" }
                             else if c == 3u64 { "c3" } else if c == 4u64 { "c4" } else { "c5" }
-                        v.col(cell_key, ui.Box { w: .Fixed(card_w), h: .Hug, gap: 4.0 }) { mut v =>
+                        v.col(cell_key, ui.Box { w: .Fixed(card_w), h: .Hug, gap: 8.0 }) { mut v =>
                             poster_stack(mut v, "poster", ix, card_w, card_h, s)
                             if show_titles {
-                                let cap = txt(mut v, 12.0, ui.FACE_MEDIUM, C_MUTED, 1.0)
-                                v.text("caption", game_title(ix), cap)
+                                let cap = txt(mut v, 16.0, ui.FACE_SEMIBOLD, C_TEXT, 1.0)
+                                v.text_box("caption", game_title(ix), .Fill, .Hug, cap)
                             }
                         }
                     }
@@ -256,8 +272,8 @@ fn chips_row_selected(mut v: ui.View<Msg>, s: App, library: bool) {
     let chip = v.style(ui.Style {
         bg: .Some(ink(C_PANEL_ALT)),
         radius: 8.0,
-        border_w: 1.0,
-        border: .Some(white(0.55)),
+        border_w: 2.0,
+        border: .Some(white(0.92)),
         pad: pad_xy(12.0, 6.0),
     })
     let lbl = txt(mut v, 13.0, ui.FACE_SEMIBOLD, C_TEXT, 1.0)
@@ -325,7 +341,7 @@ pub fn library_page(mut v: ui.View<Msg>, s: App) {
 fn dialog_choice_row(mut v: ui.View<Msg>, key: str, label: str, selected: bool, checkbox: bool, move msg: Msg) {
     let shape = v.style(ui.Style { radius: 9.0 })
     let row_bg = if selected {
-        v.style(ui.Style { radius: 9.0, bg: .Some(white(0.12)) })
+        v.style(ui.Style { radius: 9.0, bg: .Some(col(C_ACCENT, 0.12)) })
     } else {
         shape
     }
@@ -360,7 +376,7 @@ fn dialog_choice_row(mut v: ui.View<Msg>, key: str, label: str, selected: bool, 
             v.row("tick", ui.Box { w: .Fixed(36.0), h: .Fixed(18.0), align: .Center, justify: .Center }) { mut v =>
                 if selected {
                     v.canvas_static("check_icon", ui.Size { w: 18.0, h: 18.0 }, |mut c| {
-                        check_mark(mut c, 18.0, C_WHITE, 1.0)
+                        check_mark(mut c, 18.0, C_ACCENT, 1.0)
                     })
                 }
             }
@@ -379,9 +395,9 @@ pub fn sort_filter_dialog(mut v: ui.View<Msg>, s: App) {
         pad: pad_lrtb(24.0, 24.0, 24.0, 18.0),
     })
     let title_st = txt(mut v, 16.0, ui.FACE_BOLD, C_TEXT, 1.0)
-    let section_st = txt(mut v, 13.0, ui.FACE_SEMIBOLD, C_ACCENT, 1.0)
+    let section_st = txt(mut v, 13.0, ui.FACE_BOLD, C_ACCENT, 1.0)
     v.stack("sort_overlay", ui.Box { w: .Fill, h: .Fill }) { mut v =>
-        v.rect("scrim", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { bg: .Some(black(0.40)) }) })
+        v.rect("scrim", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { bg: .Some(black(0.32)) }) })
         v.on_click(Msg.CloseSortFilter)
         v.col("dialog_center", ui.Box {
             w: .Fill,

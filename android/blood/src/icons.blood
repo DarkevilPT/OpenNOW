@@ -321,11 +321,11 @@ pub fn fullscreen_mark(mut c: ui.canvas.Ctx, sz: f32, rgb: u32, alpha: f32) {
 
 pub fn switch_track(mut c: ui.canvas.Ctx, w: f32, h: f32, checked: bool) {
     let r = h * 0.5
-    let track = ui.Color.from_rgb(if checked { C_ACCENT } else { 0x3a4046u32 }, 1.0)
+    let track = ui.Color.from_rgb(if checked { C_ACCENT } else { 0x2f353bu32 }, 1.0)
     c.line(ui.canvas.Pt.new(r, r), ui.canvas.Pt.new(w - r, r), stroke(track, h))
     let thumb_r = h * 0.5 - 4.0
     let cx = if checked { w - h * 0.5 } else { h * 0.5 }
-    let thumb = ui.Color.from_rgb(if checked { C_ON_ACCENT } else { 0xc5ced4u32 }, 1.0)
+    let thumb = ui.Color.from_rgb(if checked { C_ON_ACCENT } else { 0x98a4aau32 }, 1.0)
     let segs = 18u64
     let i = 0u64
     let prev = ui.canvas.Pt.new(cx + thumb_r, h * 0.5)
