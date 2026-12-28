@@ -1,0 +1,78 @@
+namespace opennow_android_blood
+
+/// Uploaded bitmaps for the rasterised OpenNOW mark and the Android app's tab/control icons.
+@derive(Copy)
+pub struct Assets {
+    pub logo: ui.ImageId = ui.ImageId.none()
+    pub store: ui.ImageId = ui.ImageId.none()
+    pub search: ui.ImageId = ui.ImageId.none()
+    pub library: ui.ImageId = ui.ImageId.none()
+    pub settings: ui.ImageId = ui.ImageId.none()
+    pub filter: ui.ImageId = ui.ImageId.none()
+    pub chevron: ui.ImageId = ui.ImageId.none()
+    pub clear: ui.ImageId = ui.ImageId.none()
+    pub back: ui.ImageId = ui.ImageId.none()
+    pub up: ui.ImageId = ui.ImageId.none()
+    pub loaded: bool = false
+}
+
+fn expand_rle(data: [u8], w: u64, h: u64) -> Vec<u8> {
+    let out = Vec.with_capacity(w * h * 4u64)
+    let i = 0u64
+    while i + 5u64 <= data.len() {
+        let n = data[i].to_u64()
+        let r = data[i + 1u64]
+        let g = data[i + 2u64]
+        let b = data[i + 3u64]
+        let a = data[i + 4u64]
+        let k = 0u64
+        while k < n {
+            out.push(r)
+            out.push(g)
+            out.push(b)
+            out.push(a)
+            k += 1u64
+        }
+        i += 5u64
+    }
+    out
+}
+
+fn upload(handle: u64, ix: u64) -> ui.ImageId needs { ui.WindowHost } {
+    let w = asset_w(ix)
+    let h = asset_h(ix)
+    if w == 0u64 || h == 0u64 { return ui.ImageId.none() }
+    let rle = std.bytes.Bytes.with_capacity(200000u64)
+    asset_rle_into(ix, mut rle)
+    let rgba = expand_rle(rle.view_of(), w, h)
+    let raw = ui.WindowHost.image(handle, 0u64, rgba.view_of(), w, h)
+    if raw == 0u64 { return ui.ImageId.none() }
+    ui.ImageId { raw: raw.to_u32() }
+}
+
+pub fn load_assets(handle: u64, mut a: Assets) -> Assets needs { ui.WindowHost } {
+    if a.loaded { return a }
+    a.logo = upload(handle, ASSET_LOGO)
+    a.store = upload(handle, ASSET_STORE)
+    a.search = upload(handle, ASSET_SEARCH)
+    a.library = upload(handle, ASSET_LIBRARY)
+    a.settings = upload(handle, ASSET_SETTINGS)
+    a.filter = upload(handle, ASSET_FILTER)
+    a.chevron = upload(handle, ASSET_CHEVRON)
+    a.clear = upload(handle, ASSET_CLEAR)
+    a.back = upload(handle, ASSET_BACK)
+    a.up = upload(handle, ASSET_UP)
+    a.loaded = true
+    a
+}
+
+/// Bind the Inter variable font (shipped by the Android app) to the host's face slots.
+pub fn load_fonts(handle: u64, loaded: bool) -> bool needs { ui.WindowHost } {
+    if loaded { return true }
+    if handle == 0u64 { return false }
+    let _ = ui.android.font(handle, ui.FACE_REGULAR, "inter_variable.ttf", 400u16, false)
+    let _ = ui.android.font(handle, ui.FACE_MEDIUM, "inter_variable.ttf", 500u16, false)
+    let _ = ui.android.font(handle, ui.FACE_SEMIBOLD, "inter_variable.ttf", 600u16, false)
+    let _ = ui.android.font(handle, ui.FACE_BOLD, "inter_variable.ttf", 700u16, false)
+    true
+}

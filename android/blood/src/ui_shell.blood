@@ -1,0 +1,90 @@
+namespace opennow_android_blood
+
+/// App bar from `TopStatusBar`: rounded panel with the OpenNOW mark and the catalog control.
+fn top_bar(mut v: ui.View<Msg>, s: App) {
+    let bar = v.style(ui.Style {
+        bg: .Some(ink(C_TOP_BAR)),
+        radius: 14.0,
+        pad: pad_lrtb(12.0, 12.0, 7.0, 7.0),
+    })
+    let control = v.style(ui.Style { bg: .Some(white(0.10)), radius: 14.0 })
+    v.col("top_wrap", ui.Box { w: .Fill, h: .Hug, pad: pad_lrtb(8.0, 8.0, 52.0, 3.0) }) { mut v =>
+        v.row("top_bar", ui.Box { w: .Fill, h: .Fixed(54.0), align: .Center, justify: .SpaceBetween, style: bar }) { mut v =>
+            v.row("profile", ui.Box { w: .Fixed(40.0), h: .Fixed(40.0), align: .Center, justify: .Center }) { mut v =>
+                v.image("mark", ui.Size { w: 59.2, h: 32.0 }, s.assets.logo)
+            }
+            match s.state.page {
+                .Home => {
+                    v.row("filter", ui.Box { w: .Fixed(40.0), h: .Fixed(40.0), align: .Center, justify: .Center, style: control }) { mut v =>
+                        v.image("glyph", ui.Size { w: 22.0, h: 22.0 }, s.assets.filter)
+                    }
+                }
+                .Library => {
+                    v.row("find", ui.Box { w: .Fixed(40.0), h: .Fixed(40.0), align: .Center, justify: .Center, style: control }) { mut v =>
+                        v.image("glyph", ui.Size { w: 22.0, h: 22.0 }, s.assets.search)
+                    }
+                }
+                .Search => {
+                    v.row("close", ui.Box { w: .Fixed(40.0), h: .Fixed(40.0), align: .Center, justify: .Center, style: control }) { mut v =>
+                        v.image("glyph", ui.Size { w: 22.0, h: 22.0 }, s.assets.clear)
+                    }
+                    v.on_click(Msg.Navigate(.Home))
+                }
+                .Settings => {
+                    v.spacer("pad", .Fixed(1.0), .Fixed(1.0))
+                }
+                .Stream => {
+                    v.spacer("pad", .Fixed(1.0), .Fixed(1.0))
+                }
+            }
+        }
+    }
+}
+
+/// One Material 3 navigation bar item: an indicator pill behind the icon plus its label.
+fn nav_item(mut v: ui.View<Msg>, key: str, label: str, icon: ui.ImageId, selected: bool, msg: Msg) {
+    let pill_on = v.style(ui.Style { bg: .Some(ink(C_NAV_PILL)), radius: 16.0 })
+    let icon_on = v.style(ui.Style { opacity: 1.0 })
+    let icon_off = v.style(ui.Style { opacity: 0.56 })
+    let label_on = txt(mut v, 12.0, ui.FACE_SEMIBOLD, C_TEXT, 1.0)
+    let label_off = txt(mut v, 12.0, ui.FACE_MEDIUM, C_MUTED, 1.0)
+    v.col(key, ui.Box { w: .Fill, h: .Hug, gap: 4.0, align: .Center }) { mut v =>
+        if selected {
+            v.row("pill", ui.Box { w: .Fixed(64.0), h: .Fixed(32.0), align: .Center, justify: .Center, style: pill_on }) { mut v =>
+                v.image_styled("glyph", ui.Size { w: 22.0, h: 22.0 }, icon, icon_on)
+            }
+            v.text("label", label, label_on)
+        } else {
+            v.row("pill", ui.Box { w: .Fixed(64.0), h: .Fixed(32.0), align: .Center, justify: .Center }) { mut v =>
+                v.image_styled("glyph", ui.Size { w: 22.0, h: 22.0 }, icon, icon_off)
+            }
+            v.text("label", label, label_off)
+        }
+    }
+    v.on_click(msg)
+}
+
+/// Bottom `NavigationBar`: Store, Search, Library, Settings.
+fn bottom_nav(mut v: ui.View<Msg>, s: App) {
+    let bar = v.style(ui.Style { bg: .Some(ink(C_BG)), pad: pad_lrtb(0.0, 0.0, 6.0, 26.0) })
+    v.col("nav_wrap", ui.Box { w: .Fill, h: .Hug, style: bar }) { mut v =>
+        v.row("tabs", ui.Box { w: .Fill, h: .Hug, align: .Center }) { mut v =>
+            nav_item(mut v, "nav_store", "Store", s.assets.store, s.state.page == .Home, Msg.Navigate(.Home))
+            nav_item(mut v, "nav_search", "Search", s.assets.search, s.state.page == .Search, Msg.Navigate(.Search))
+            nav_item(mut v, "nav_library", "Library", s.assets.library, s.state.page == .Library, Msg.Navigate(.Library))
+            nav_item(mut v, "nav_settings", "Settings", s.assets.settings, s.state.page == .Settings, Msg.Navigate(.Settings))
+        }
+    }
+}
+
+/// Section header (title + optional subtitle) used by the store rails.
+fn section_header(mut v: ui.View<Msg>, title: str, subtitle: str) {
+    let title_style = txt(mut v, 19.0, ui.FACE_BOLD, C_TEXT, 1.0)
+    let sub_style = txt(mut v, 12.0, ui.FACE_MEDIUM, C_MUTED, 1.0)
+    v.col("section", ui.Box { w: .Fill, h: .Hug, gap: 1.0 }) { mut v =>
+        v.text("title", title, title_style)
+        if subtitle.len() > 0u64 {
+            v.text("subtitle", subtitle, sub_style)
+        }
+    }
+}

@@ -1,0 +1,94 @@
+namespace opennow_android_blood
+
+@derive(Copy)
+pub struct App {
+    pub state: State = State {}
+    pub assets: Assets = Assets {}
+}
+
+struct Runtime {
+    app: App
+    fonts: bool
+    surface: ui.android.Surface<Msg>
+}
+
+/// Root composition: login screen, or the tabbed shell with the page below the app bar.
+pub fn draw_app(mut v: ui.View<Msg>, s: App) {
+    if !s.state.signed_in {
+        login_page(mut v, s)
+        return
+    }
+    let root = v.style(ui.Style { bg: .Some(ink(C_BG)) })
+    v.col("shell", ui.Box { w: .Fill, h: .Fill, gap: 0.0, style: root }) { mut v =>
+        top_bar(mut v, s)
+        v.col("page", ui.Box { w: .Fill, h: .Fill, gap: 0.0 }) { mut v =>
+            match s.state.page {
+                .Home => store_page(mut v, s)
+                .Search => search_page(mut v, s)
+                .Library => library_page(mut v, s)
+                .Settings => settings_page(mut v, s)
+                .Stream => store_page(mut v, s)
+            }
+        }
+        bottom_nav(mut v, s)
+    }
+}
+
+fn draw(s: App, mut v: ui.View<Msg>) {
+    draw_app(mut v, s)
+}
+
+fn on(mut s: App, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> from {} {
+    s.state = update(mut s.state, msg)
+    move cmds
+}
+
+@export("blood_android_open")
+pub fn android_open(_snapshot: [u8]) -> u64 {
+    std.hot.box_new<Runtime>(Runtime {
+        app: App {},
+        fonts: false,
+        surface: ui.android.Surface.new<Msg>(900u64, ui.tokens.Theme.Dark),
+    })
+}
+
+@export("blood_android_close")
+pub fn android_close(handle: u64) -> bool {
+    std.hot.try_box_drop<Runtime>(handle)
+}
+
+@export("blood_android_event")
+pub fn android_event(
+    handle: u64,
+    kind: u32,
+    mods: u32,
+    a: i32,
+    b: i32,
+    now_ns: u64,
+    reduce_motion: bool,
+    text: [u8],
+) -> u32 needs { ui.WindowHost } {
+    let _ = (mods, a, b, reduce_motion, text)
+    let ev = ui.engine.HostEvent { kind, mods, a, b, t_ns: now_ns }
+    std.hot.try_with_box_mut<Runtime, u32>(handle, |mut runtime| {
+        if !runtime.fonts {
+            runtime.fonts = load_fonts(handle, runtime.fonts)
+        }
+        if !runtime.app.assets.loaded {
+            runtime.app.assets = load_assets(handle, mut runtime.app.assets)
+        }
+        ui.android.route_with(mut runtime.surface.inner.window, mut runtime.app, ev, draw, on)
+        if kind == ui.engine.EV_TICK {
+            ui.android.Surface.frame_with(mut runtime.surface, runtime.app, handle, draw)
+        }
+        1u32
+    }) ?? 0u32
+}
+
+@export("blood_android_snapshot")
+pub fn android_snapshot(handle: u64, mut out: [u8]) -> u64 {
+    let _ = out
+    if handle == 1u64 { 0u64 } else { 0u64 }
+}
+
+pub fn main() -> u8 { 0 }

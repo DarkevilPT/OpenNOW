@@ -1,0 +1,172 @@
+namespace opennow_android_blood
+
+/// A standalone filled Material 3 button (sign-in) sized by its label.
+fn filled_button(mut v: ui.View<Msg>, key: str, label: str, msg: Msg) {
+    let s = v.style(ui.Style {
+        bg: .Some(ink(C_ACCENT)),
+        pressed_bg: .Some(ink(0x53c483u32)),
+        radius: 20.0,
+        pad: pad_xy(24.0, 10.0),
+        color: .Some(ink(C_ON_ACCENT)),
+        font: ui.Font.sized(14.0, ui.FACE_SEMIBOLD),
+    })
+    v.button_box(key, label, .Hug, .Fixed(40.0), s, msg)
+}
+
+/// A text button (`TextButton`) for the secondary sign-in option.
+fn text_button(mut v: ui.View<Msg>, key: str, label: str, msg: Msg) {
+    let s = v.style(ui.Style {
+        radius: 20.0,
+        pad: pad_xy(12.0, 10.0),
+        color: .Some(ink(C_ACCENT)),
+        hover_bg: .Some(col(C_ACCENT, 0.08)),
+        pressed_bg: .Some(col(C_ACCENT, 0.14)),
+        font: ui.Font.sized(14.0, ui.FACE_SEMIBOLD),
+    })
+    v.button_box(key, label, .Hug, .Fixed(40.0), s, msg)
+}
+
+/// Sign-in screen (`LoginScreen`): the OpenNOW mark, wordmark, provider button and code button.
+fn login_page(mut v: ui.View<Msg>, s: App) {
+    let root = v.style(ui.Style {
+        bg: .Some(ink(C_BG)),
+        pad: pad_all(24.0),
+    })
+    let name = txt(mut v, 30.0, ui.FACE_BOLD, C_TEXT, 1.0)
+    v.col("login_root", ui.Box {
+        w: .Fill,
+        h: .Fill,
+        align: .Center,
+        justify: .Center,
+        gap: 0.0,
+        style: root,
+    }) { mut v =>
+        v.image("mark", ui.Size { w: 162.8, h: 88.0 }, s.assets.logo)
+        v.spacer("gap_a", .Fixed(1.0), .Fixed(20.0))
+        v.text("name", "OpenNOW", name)
+        v.spacer("gap_b", .Fixed(1.0), .Fixed(24.0))
+        filled_button(mut v, "sign_in", "Sign in with GeForce NOW", Msg.SignIn)
+        v.spacer("gap_c", .Fixed(1.0), .Fixed(4.0))
+        text_button(mut v, "sign_in_code", "Use a sign-in code", Msg.SignIn)
+    }
+}
+
+/// Library tab (`LibraryScreen`): filter controls above the poster grid.
+fn library_page(mut v: ui.View<Msg>, s: App) {
+    let scroller = v.style(ui.Style { clip_children: true })
+    let count_style = txt(mut v, 12.0, ui.FACE_MEDIUM, C_MUTED, 1.0)
+    let chip = v.style(ui.Style { bg: .Some(col(C_PANEL_ALT, 1.0)), radius: 18.0, pad: pad_xy(14.0, 8.0) })
+    let chip_text = txt(mut v, 12.0, ui.FACE_MEDIUM, C_TEXT, 1.0)
+    v.scroll("library_scroll", ui.Box { w: .Fill, h: .Fill, style: scroller }) { mut v =>
+        v.col("library", ui.Box { w: .Fill, h: .Hug, gap: 12.0, pad: pad_lrtb(16.0, 16.0, 10.0, 28.0) }) { mut v =>
+            v.row("library_controls", ui.Box { w: .Fill, h: .Hug, align: .Center, justify: .SpaceBetween }) { mut v =>
+                v.text("library_count", "12 games", count_style)
+                v.row("filter_chip", ui.Box { w: .Hug, h: .Hug, align: .Center, gap: 6.0, style: chip }) { mut v =>
+                    v.image("glyph", ui.Size { w: 16.0, h: 16.0 }, s.assets.filter)
+                    v.text("label", "Filter", chip_text)
+                }
+            }
+            v.row("library_row_a", ui.Box { w: .Fill, h: .Hug, gap: 12.0 }) { mut v =>
+                poster_card(mut v, "lib_a0", 0u64, 183.0, 258.0)
+                poster_card(mut v, "lib_a1", 5u64, 183.0, 258.0)
+            }
+            v.row("library_row_b", ui.Box { w: .Fill, h: .Hug, gap: 12.0 }) { mut v =>
+                poster_card(mut v, "lib_b0", 2u64, 183.0, 258.0)
+                poster_card(mut v, "lib_b1", 6u64, 183.0, 258.0)
+            }
+            v.row("library_row_c", ui.Box { w: .Fill, h: .Hug, gap: 12.0 }) { mut v =>
+                poster_card(mut v, "lib_c0", 8u64, 183.0, 258.0)
+                poster_card(mut v, "lib_c1", 3u64, 183.0, 258.0)
+            }
+        }
+    }
+}
+
+/// Search tab: the in-page search field shown when Search is revealed.
+fn search_page(mut v: ui.View<Msg>, s: App) {
+    let field = v.style(ui.Style {
+        bg: .Some(ink(C_PANEL_ALT)),
+        radius: 24.0,
+        pad: pad_xy(16.0, 13.0),
+    })
+    let placeholder = txt(mut v, 15.0, ui.FACE_REGULAR, C_MUTED, 1.0)
+    let hint = txt(mut v, 13.0, ui.FACE_REGULAR, C_MUTED, 1.0)
+    v.col("search", ui.Box { w: .Fill, h: .Fill, gap: 18.0, pad: pad_lrtb(16.0, 16.0, 12.0, 0.0) }) { mut v =>
+        v.row("search_field", ui.Box { w: .Fill, h: .Hug, align: .Center, gap: 10.0, style: field }) { mut v =>
+            v.image("glyph", ui.Size { w: 20.0, h: 20.0 }, s.assets.search)
+            v.text("placeholder", "Search games", placeholder)
+        }
+        v.text("hint", "Search the GeForce NOW catalogue from here.", hint)
+    }
+}
+
+/// Profile card at the top of Settings.
+fn profile_card(mut v: ui.View<Msg>, s: App) {
+    let card = v.style(ui.Style {
+        bg: .Some(ink(C_PANEL)),
+        radius: 24.0,
+        pad: pad_lrtb(16.0, 16.0, 16.0, 16.0),
+    })
+    let avatar = v.style(ui.Style { bg: .Some(ink(C_ACCENT)), radius: 28.0 })
+    let initial = txt(mut v, 22.0, ui.FACE_BOLD, C_ON_ACCENT, 1.0)
+    let name = txt(mut v, 16.0, ui.FACE_SEMIBOLD, C_TEXT, 1.0)
+    let sub = txt(mut v, 13.0, ui.FACE_REGULAR, C_MUTED, 1.0)
+    let chevron = v.style(ui.Style { opacity: 0.55 })
+    v.row("profile_card", ui.Box { w: .Fill, h: .Hug, align: .Center, gap: 14.0, style: card }) { mut v =>
+        v.row("avatar", ui.Box { w: .Fixed(56.0), h: .Fixed(56.0), align: .Center, justify: .Center, style: avatar }) { mut v =>
+            v.text("initial", "O", initial)
+        }
+        v.col("identity", ui.Box { w: .Fill, h: .Hug, gap: 1.0 }) { mut v =>
+            v.text("name", "OpenNOW Demo", name)
+            v.text("email", "player@example.com - FREE", sub)
+        }
+        v.image_styled("chevron", ui.Size { w: 22.0, h: 22.0 }, s.assets.chevron, chevron)
+    }
+}
+
+/// One settings category row with its tinted icon tile, title, subtitle and chevron.
+fn settings_row(mut v: ui.View<Msg>, key: str, ix: u64, title: str, subtitle: str, chevron_img: ui.ImageId) {
+    let tile = v.style(ui.Style { bg: .Some(ink(C_TILE)), radius: 14.0 })
+    let title_style = txt(mut v, 16.0, ui.FACE_SEMIBOLD, C_TEXT, 1.0)
+    let sub_style = txt(mut v, 13.0, ui.FACE_REGULAR, C_MUTED, 1.0)
+    let chevron = v.style(ui.Style { opacity: 0.55 })
+    v.row(key, ui.Box {
+        w: .Fill,
+        h: .Hug,
+        align: .Center,
+        gap: 14.0,
+        pad: pad_lrtb(14.0, 14.0, 10.0, 10.0),
+    }) { mut v =>
+        v.row("tile", ui.Box { w: .Fixed(44.0), h: .Fixed(44.0), align: .Center, justify: .Center, style: tile }) { mut v =>
+            v.canvas_static("glyph", ui.Size { w: 24.0, h: 24.0 }, |mut c| {
+                settings_glyph(ix, mut c)
+            })
+        }
+        v.col("copy", ui.Box { w: .Fill, h: .Hug, gap: 1.0 }) { mut v =>
+            v.text("title", title, title_style)
+            v.text("subtitle", subtitle, sub_style)
+        }
+        v.image_styled("chevron", ui.Size { w: 22.0, h: 22.0 }, chevron_img, chevron)
+    }
+}
+
+/// Settings tab (`SettingsScreen` landing pane): profile card plus the category list.
+fn settings_page(mut v: ui.View<Msg>, s: App) {
+    let scroller = v.style(ui.Style { clip_children: true })
+    let list = v.style(ui.Style { bg: .Some(ink(C_PANEL)), radius: 24.0, clip_children: true })
+    v.scroll("settings_scroll", ui.Box { w: .Fill, h: .Fill, style: scroller }) { mut v =>
+        v.col("settings", ui.Box { w: .Fill, h: .Hug, gap: 12.0, pad: pad_lrtb(16.0, 16.0, 10.0, 28.0) }) { mut v =>
+            profile_card(mut v, s)
+            v.col("settings_list", ui.Box { w: .Fill, h: .Hug, gap: 0.0, style: list }) { mut v =>
+                settings_row(mut v, "general", 0u64, "General", "Updates, privacy, and app data", s.assets.chevron)
+                settings_row(mut v, "stream", 1u64, "Stream", "Resolution, FPS, codec, HDR, proxy", s.assets.chevron)
+                settings_row(mut v, "recording", 2u64, "Recording", "Video bitrate, frame rate, and sharing", s.assets.chevron)
+                settings_row(mut v, "input", 3u64, "Input", "Microphone, mouse, keyboard, touch", s.assets.chevron)
+                settings_row(mut v, "interface", 4u64, "Interface", "Appearance, library, status bar, and motion", s.assets.chevron)
+                settings_row(mut v, "bug_reports", 5u64, "Bug reports", "Track reports and reply to the release team", s.assets.chevron)
+                settings_row(mut v, "advanced", 6u64, "Advanced", "Advanced options, experiments, diagnostics", s.assets.chevron)
+                settings_row(mut v, "changelogs", 7u64, "Changelogs", "Release notes by version", s.assets.chevron)
+            }
+        }
+    }
+}

@@ -1,0 +1,55 @@
+namespace opennow_android_blood
+
+/// Palette lifted from the Android app's `OpenNowPalette` (ui/theme/Color.kt).
+pub const C_BG: u32 = 0x090b0du32
+pub const C_TOP_BAR: u32 = 0x0e1116u32
+pub const C_PANEL: u32 = 0x11161au32
+pub const C_PANEL_ALT: u32 = 0x171d22u32
+pub const C_TEXT: u32 = 0xeef3f5u32
+pub const C_MUTED: u32 = 0x98a4aau32
+pub const C_ACCENT: u32 = 0x6af0a0u32
+pub const C_ON_ACCENT: u32 = 0x08090cu32
+pub const C_NAV_PILL: u32 = 0x4a4458u32
+pub const C_TILE: u32 = 0x1c2a3au32
+pub const C_WHITE: u32 = 0xffffffffu32
+
+pub fn col(rgb: u32, alpha: f32) -> ui.Color {
+    ui.Color.from_rgb(rgb, alpha)
+}
+
+pub fn ink(rgb: u32) -> ui.Color {
+    ui.Color.from_rgb(rgb, 1.0)
+}
+
+pub fn white(alpha: f32) -> ui.Color {
+    ui.Color.from_rgb(0xffffffffu32, alpha)
+}
+
+pub fn black(alpha: f32) -> ui.Color {
+    ui.Color.from_rgb(0x000000u32, alpha)
+}
+
+/// Text style: Inter size/weight with a solid ink colour.
+pub fn txt(mut v: ui.View<Msg>, size: f32, face: u8, rgb: u32, alpha: f32) -> ui.StyleId {
+    v.style(ui.Style {
+        font: ui.Font.sized(size, face),
+        color: .Some(col(rgb, alpha)),
+    })
+}
+
+/// Filled rounded surface: Material 3 `Surface` with a panel fill.
+pub fn panel(mut v: ui.View<Msg>, rgb: u32, alpha: f32, radius: f32) -> ui.StyleId {
+    v.style(ui.Style { bg: .Some(col(rgb, alpha)), radius })
+}
+
+pub fn pad_all(pt: f32) -> ui.Insets {
+    ui.Insets { left: pt, top: pt, right: pt, bottom: pt }
+}
+
+pub fn pad_xy(x: f32, y: f32) -> ui.Insets {
+    ui.Insets { left: x, top: y, right: x, bottom: y }
+}
+
+pub fn pad_lrtb(left: f32, right: f32, top: f32, bottom: f32) -> ui.Insets {
+    ui.Insets { left, top, right, bottom }
+}
