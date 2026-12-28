@@ -1,0 +1,437 @@
+namespace opennow_android_blood
+
+fn grid_columns(width: f32) -> u64 {
+    let usable = width - 32.0
+    if usable < 64.0 { return 1u64 }
+    let cols = std.f32.floor((usable + 12.0) / 108.0).to_u64()
+    if cols < 1u64 { 1u64 } else if cols > 6u64 { 6u64 } else { cols }
+}
+
+fn grid_card_width(width: f32, cols: u64) -> f32 {
+    let usable = width - 32.0
+    if usable < 64.0 { return 64.0 }
+    if cols <= 1u64 { usable } else { (usable - 12.0 * (cols - 1u64).to_f32()) / cols.to_f32() }
+}
+
+fn poster_stack(mut v: ui.View<Msg>, key: str, ix: u64, w: f32, h: f32, s: App) {
+    let frame = v.style(ui.Style {
+        radius: 12.0,
+        clip_children: true,
+        bg: .Some(ink(0x0e1317u32)),
+    })
+    v.stack(key, ui.Box { w: .Fixed(w), h: .Fixed(h), style: frame }) { mut v =>
+        v.image("art", ui.Size { w, h }, s.assets.art.posters[ix])
+    }
+    v.on_click(Msg.OpenGame(ix))
+}
+
+/// Rail poster in the store (`StoreRailGameCard`), 96dp wide box art.
+fn rail_card(mut v: ui.View<Msg>, key: str, ix: u64, s: App) {
+    poster_stack(mut v, key, ix, 96.0, 135.797, s)
+}
+
+/// Horizontal rail of poster cards; bleeds past the screen edge like the Compose LazyRow.
+fn rail_section(mut v: ui.View<Msg>, key: str, title: str, source: u32, s: App) {
+    let count = if source == 0u32 {
+        3u64
+    } else if source == 1u32 {
+        4u64
+    } else {
+        favorite_result_count(s.state.favorites)
+    }
+    if count == 0u64 { return }
+    let clip = v.style(ui.Style { clip_children: true })
+    v.col(key, ui.Box { w: .Fill, h: .Hug, gap: 8.0 }) { mut v =>
+        v.col("heading", ui.Box { w: .Fill, h: .Hug, pad: pad_lrtb(16.0, 16.0, 0.0, 0.0) }) { mut v =>
+            let st = txt(mut v, 19.0, ui.FACE_BOLD, C_TEXT, 1.0)
+            v.text("title", title, st)
+        }
+        v.row("cards", ui.Box { w: .Fill, h: .Hug, gap: 12.0, pad: pad_lrtb(16.0, 0.0, 0.0, 0.0), style: clip }) { mut v =>
+            let i = 0u64
+            while i < count {
+                let ix = if source == 0u32 { continue_game(i) }
+                    else if source == 1u32 { queue_game(i) }
+                    else { favorite_result_at(s.state.favorites, i) }
+                let card_key = if i == 0u64 { "card0" } else if i == 1u64 { "card1" }
+                    else if i == 2u64 { "card2" } else if i == 3u64 { "card3" }
+                    else if i == 4u64 { "card4" } else if i == 5u64 { "card5" }
+                    else if i == 6u64 { "card6" } else if i == 7u64 { "card7" }
+                    else if i == 8u64 { "card8" } else if i == 9u64 { "card9" }
+                    else if i == 10u64 { "card10" } else { "card11" }
+                rail_card(mut v, card_key, ix, s)
+                i += 1u64
+            }
+        }
+    }
+}
+
+fn hero_section(mut v: ui.View<Msg>, s: App, width: f32) {
+    let hero_h = (width - 32.0) * 0.5
+    let hx = hero_game(s.state.hero % 5u64)
+    v.col("hero_section", ui.Box { w: .Fill, h: .Hug, gap: 12.0 }) { mut v =>
+        v.col("hero_heading", ui.Box { w: .Fill, h: .Hug, pad: pad_lrtb(16.0, 16.0, 0.0, 0.0) }) { mut v =>
+            section_header(mut v, "new_games_header", "New games added", "Latest additions to GeForce NOW")
+        }
+        v.col("hero_pad", ui.Box { w: .Fill, h: .Hug, pad: pad_lrtb(16.0, 16.0, 0.0, 0.0) }) { mut v =>
+            let card = v.style(ui.Style { radius: 24.0, clip_children: true, bg: .Some(ink(0x0e1317u32)) })
+            let shade = v.style(ui.Style {
+                gradient: .Some(ui.Gradient { from: black(0.0), to: black(0.78), vertical: true }),
+            })
+            let title_style = txt(mut v, 22.0, ui.FACE_BOLD, C_WHITE, 1.0)
+            let sub_style = txt(mut v, 13.0, ui.FACE_REGULAR, C_WHITE, 0.76)
+            let pill = v.style(ui.Style { bg: .Some(black(0.58)), radius: 16.0, pad: pad_xy(9.0, 7.0) })
+            v.stack("hero_card", ui.Box { w: .Fill, h: .Fixed(hero_h), style: card }) { mut v =>
+                v.image("art", ui.Size { w: width - 32.0, h: hero_h }, s.assets.art.wides[hx])
+                v.rect("shade", ui.Box { w: .Fill, h: .Fill, style: shade })
+                v.col("hero_text", ui.Box {
+                    w: .Fill,
+                    h: .Fill,
+                    gap: 3.0,
+                    justify: .End,
+                    pad: pad_all(18.0),
+                }) { mut v =>
+                    v.text("title", game_title(hx), title_style)
+                    v.text("studio", game_publisher(hx), sub_style)
+                }
+                v.row("dots_anchor", ui.Box {
+                    w: .Fill,
+                    h: .Fill,
+                    align: .End,
+                    justify: .End,
+                    pad: pad_lrtb(0.0, 14.0, 0.0, 14.0),
+                }) { mut v =>
+                    v.row("dots", ui.Box { w: .Hug, h: .Hug, gap: 5.0, align: .Center, style: pill }) { mut v =>
+                        let dot_on = v.style(ui.Style { bg: .Some(ink(C_ACCENT)), radius: 3.0 })
+                        let dot_off = v.style(ui.Style { bg: .Some(white(0.38)), radius: 3.0 })
+                        let i = 0u64
+                        while i < 5u64 {
+                            let dk = if i == 0u64 { "d0" } else if i == 1u64 { "d1" } else if i == 2u64 { "d2" } else if i == 3u64 { "d3" } else { "d4" }
+                            if i == s.state.hero % 5u64 {
+                                v.rect(dk, ui.Box { w: .Fixed(22.0), h: .Fixed(5.0), style: dot_on })
+                            } else {
+                                v.rect(dk, ui.Box { w: .Fixed(6.0), h: .Fixed(5.0), style: dot_off })
+                            }
+                            i += 1u64
+                        }
+                    }
+                }
+            }
+            v.on_click(Msg.NextHero)
+        }
+    }
+}
+
+/// Poster grid shared by Store recommendations/results and Library.
+fn game_grid(mut v: ui.View<Msg>, key: str, s: App, width: f32, query: str, library: bool, count: u64) {
+    let cols = grid_columns(width)
+    let card_w = grid_card_width(width, cols)
+    let card_h = card_w * 888.0 / 628.0
+    let rows = (count + cols - 1u64) / cols
+    let show_titles = has_bit(s.state.bits, bit_at(BIT_CARD_TITLES.to_u64()))
+    v.col(key, ui.Box {
+        w: .Fill,
+        h: .Hug,
+        gap: 16.0,
+        pad: pad_lrtb(16.0, 16.0, 4.0, 72.0),
+    }) { mut v =>
+        let r = 0u64
+        while r < rows {
+            let row_key = if r == 0u64 { "row0" } else if r == 1u64 { "row1" } else if r == 2u64 { "row2" }
+                else if r == 3u64 { "row3" } else if r == 4u64 { "row4" } else if r == 5u64 { "row5" }
+                else if r == 6u64 { "row6" } else if r == 7u64 { "row7" } else { "row8" }
+            v.row(row_key, ui.Box { w: .Fill, h: .Hug, align: .Start, gap: 12.0 }) { mut v =>
+                let c = 0u64
+                while c < cols {
+                    let idx = r * cols + c
+                    if idx < count {
+                        let ix = if library { library_result_at(s.state, query, idx) }
+                            else { catalog_result_at(s.state, query, idx) }
+                        let cell_key = if c == 0u64 { "c0" } else if c == 1u64 { "c1" } else if c == 2u64 { "c2" }
+                            else if c == 3u64 { "c3" } else if c == 4u64 { "c4" } else { "c5" }
+                        v.col(cell_key, ui.Box { w: .Fixed(card_w), h: .Hug, gap: 4.0 }) { mut v =>
+                            poster_stack(mut v, "poster", ix, card_w, card_h, s)
+                            if show_titles {
+                                let cap = txt(mut v, 12.0, ui.FACE_MEDIUM, C_MUTED, 1.0)
+                                v.text("caption", game_title(ix), cap)
+                            }
+                        }
+                    }
+                    c += 1u64
+                }
+            }
+            r += 1u64
+        }
+    }
+}
+
+fn empty_state(mut v: ui.View<Msg>, key: str, title: str, body: str, clear_search: bool, clear_filters: bool, library: bool) {
+    let t = txt(mut v, 16.0, ui.FACE_BOLD, C_TEXT, 1.0)
+    let b = txt_align(mut v, 14.0, ui.FACE_REGULAR, C_MUTED, 1.0, ui.TextAlign.Center)
+    v.col(key, ui.Box {
+        w: .Fill,
+        h: .Hug,
+        align: .Center,
+        gap: 10.0,
+        pad: pad_lrtb(28.0, 28.0, 48.0, 48.0),
+    }) { mut v =>
+        v.text("title", title, t)
+        v.text_box("body", body, .Fill, .Hug, b)
+        if clear_search || clear_filters {
+            v.row("actions", ui.Box { w: .Hug, h: .Hug, align: .Center, gap: 8.0 }) { mut v =>
+                if clear_search {
+                    outlined_button(mut v, "clear_search", "Clear search", Msg.ClearSearch)
+                }
+                if clear_filters {
+                    outlined_button(mut v, "clear_filters", "Clear filters",
+                        if library { Msg.ClearLibraryFilters } else { Msg.ClearCatalogFilters })
+                }
+            }
+        }
+    }
+}
+
+/// Store tab (`HomeScreen`): New games added hero, personal rails, and recommendation grid.
+pub fn store_page(mut v: ui.View<Msg>, s: App) {
+    let width = v.width()
+    let query = s.search.value
+    let qnonblank = trim_space(query).len > 0u64
+    let show_search = s.state.search_open || qnonblank
+    let filter_active = s.state.catalog_filters != 0u32
+    let show_discovery = !qnonblank && !filter_active
+    let results_only = show_search || filter_active
+    let count = catalog_result_count(s.state, query)
+    let scroller = v.style(ui.Style { clip_children: true })
+    v.scroll("store_scroll", ui.Box { w: .Fill, h: .Fill, style: scroller }) { mut v =>
+        v.col("store", ui.Box { w: .Fill, h: .Hug, gap: 6.0, pad: pad_lrtb(0.0, 0.0, 4.0, 12.0) }) { mut v =>
+            if show_search {
+                v.col("search_wrap", ui.Box { w: .Fill, h: .Hug, pad: pad_lrtb(16.0, 16.0, 0.0, 0.0) }) { mut v =>
+                    search_field(mut v, s, "Search games")
+                }
+            }
+            if show_discovery {
+                v.col("start_rails", ui.Box {
+                    w: .Fill,
+                    h: .Hug,
+                    gap: 16.0,
+                    pad: pad_lrtb(0.0, 0.0, 18.0, 6.0),
+                }) { mut v =>
+                    hero_section(mut v, s, width)
+                    rail_section(mut v, "continue_rail", "Continue playing", 0u32, s)
+                    rail_section(mut v, "queue_rail", "In queue", 1u32, s)
+                    rail_section(mut v, "fav_rail", "Favorites", 2u32, s)
+                }
+            }
+            if count > 0u64 {
+                let header_title = if show_discovery { "Recommendations" } else { "Results" }
+                v.col("results_header", ui.Box {
+                    w: .Fill,
+                    h: .Hug,
+                    pad: pad_lrtb(16.0, 16.0, if show_discovery { 10.0 } else { 12.0 }, 8.0),
+                }) { mut v =>
+                    section_header(mut v, "store_header", header_title, "")
+                }
+                game_grid(mut v, "store_grid", s, width, query, false, count)
+            } else {
+                v.col("results_header", ui.Box {
+                    w: .Fill,
+                    h: .Hug,
+                    pad: pad_lrtb(16.0, 16.0, 12.0, 8.0),
+                }) { mut v =>
+                    section_header(mut v, "store_header", "Results", "")
+                }
+                let has_q = qnonblank
+                let has_f = filter_active
+                let body = if has_q && has_f { "Clear search or filters to show more games." }
+                    else if has_q { "Clear search to show more games." }
+                    else { "Clear filters to show more games." }
+                empty_state(mut v, "store_empty", "No store games match", body, has_q, has_f, false)
+            }
+        }
+    }
+}
+
+fn chips_row_selected(mut v: ui.View<Msg>, s: App, library: bool) {
+    let filters = if library { s.state.library_filters } else { s.state.catalog_filters }
+    if filters == 0u32 { return }
+    let chip = v.style(ui.Style {
+        bg: .Some(ink(C_PANEL_ALT)),
+        radius: 8.0,
+        border_w: 1.0,
+        border: .Some(white(0.55)),
+        pad: pad_xy(12.0, 6.0),
+    })
+    let lbl = txt(mut v, 13.0, ui.FACE_SEMIBOLD, C_TEXT, 1.0)
+    v.row("selected_chips", ui.Box { w: .Fill, h: .Hug, gap: 6.0, pad: pad_lrtb(16.0, 16.0, 0.0, 0.0), style: v.style(ui.Style { clip_children: true }) }) { mut v =>
+        let i = 0u32
+        while i < 5u32 {
+            if has_bit(filters, 1u32 << i) {
+                let label = if library { library_filter_label(i) } else { catalog_filter_label(i) }
+                let key = if i == 0u32 { "chip0" } else if i == 1u32 { "chip1" } else if i == 2u32 { "chip2" } else if i == 3u32 { "chip3" } else { "chip4" }
+                v.row(key, ui.Box { w: .Hug, h: .Fixed(32.0), align: .Center, style: chip }) { mut v =>
+                    v.text("label", label, lbl)
+                }
+                v.on_click(if library { Msg.ToggleLibraryFilter(i) } else { Msg.ToggleCatalogFilter(i) })
+            }
+            i += 1u32
+        }
+    }
+}
+
+/// Library tab (`LibraryScreen`): optional search field and poster grid.
+pub fn library_page(mut v: ui.View<Msg>, s: App) {
+    let width = v.width()
+    let query = s.search.value
+    let qnonblank = trim_space(query).len > 0u64
+    let show_search = s.state.search_open || qnonblank
+    let filters = s.state.library_filters
+    let count = library_result_count(s.state, query)
+    let scroller = v.style(ui.Style { clip_children: true })
+    v.scroll("library_scroll", ui.Box { w: .Fill, h: .Fill, style: scroller }) { mut v =>
+        v.col("library", ui.Box {
+            w: .Fill,
+            h: .Hug,
+            gap: 8.0,
+            pad: pad_lrtb(0.0, 0.0, 4.0, 12.0),
+        }) { mut v =>
+            if show_search {
+                v.col("search_wrap", ui.Box { w: .Fill, h: .Hug, pad: pad_lrtb(16.0, 16.0, 0.0, 0.0) }) { mut v =>
+                    search_field(mut v, s, "Search library")
+                }
+            }
+            if filters != 0u32 {
+                chips_row_selected(mut v, s, true)
+            }
+            if count > 0u64 {
+                game_grid(mut v, "library_grid", s, width, query, true, count)
+            } else {
+                let has_q = qnonblank
+                let has_f = filters != 0u32
+                if has_q || has_f {
+                    let body = if has_q && has_f { "Clear search or filters to show all games in your library." }
+                        else if has_q { "Clear search to show all games in your library." }
+                        else { "Clear filters to show all games in your library." }
+                    empty_state(mut v, "library_empty", "No library games match", body, has_q, has_f, true)
+                } else {
+                    let st = txt(mut v, 14.0, ui.FACE_REGULAR, C_MUTED, 1.0)
+                    v.col("library_none", ui.Box { w: .Fill, h: .Hug, align: .Center, pad: pad_all(40.0) }) { mut v =>
+                        v.text("label", "No games loaded", st)
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn dialog_choice_row(mut v: ui.View<Msg>, key: str, label: str, selected: bool, checkbox: bool, move msg: Msg) {
+    let shape = v.style(ui.Style { radius: 9.0 })
+    let row_bg = if selected {
+        v.style(ui.Style { radius: 9.0, bg: .Some(white(0.12)) })
+    } else {
+        shape
+    }
+    let lbl = txt(mut v, 16.0, if selected { ui.FACE_BOLD } else { ui.FACE_REGULAR }, C_TEXT, 1.0)
+    v.row(key, ui.Box {
+        w: .Fill,
+        h: .Fixed(36.0),
+        align: .Center,
+        gap: 10.0,
+        style: row_bg,
+        pad: pad_lrtb(8.0, 8.0, 0.0, 0.0),
+    }) { mut v =>
+        if checkbox {
+            if selected {
+                v.row("box", ui.Box { w: .Fixed(18.0), h: .Fixed(18.0), align: .Center, justify: .Center, style: v.style(ui.Style { bg: .Some(ink(C_ACCENT)), radius: 2.0 }) }) { mut v =>
+                    v.canvas_static("check", ui.Size { w: 16.0, h: 16.0 }, |mut c| {
+                        check_mark(mut c, 16.0, C_ON_ACCENT, 1.0)
+                    })
+                }
+            } else {
+                v.rect("box", ui.Box {
+                    w: .Fixed(18.0),
+                    h: .Fixed(18.0),
+                    style: v.style(ui.Style {
+                        radius: 2.0,
+                        border_w: 2.0,
+                        border: .Some(col(C_MUTED, 1.0)),
+                    }),
+                })
+            }
+        } else {
+            v.row("tick", ui.Box { w: .Fixed(36.0), h: .Fixed(18.0), align: .Center, justify: .Center }) { mut v =>
+                if selected {
+                    v.canvas_static("check_icon", ui.Size { w: 18.0, h: 18.0 }, |mut c| {
+                        check_mark(mut c, 18.0, C_WHITE, 1.0)
+                    })
+                }
+            }
+        }
+        v.text_box("label", label, .Fill, .Hug, lbl)
+    }
+    v.on_click(move msg)
+}
+
+/// One compact top-bar entry point for catalogue ordering and filtering (AlertDialog).
+pub fn sort_filter_dialog(mut v: ui.View<Msg>, s: App) {
+    let library = s.state.page == .Library
+    let dialog = v.style(ui.Style {
+        bg: .Some(ink(C_DIALOG)),
+        radius: 28.0,
+        pad: pad_lrtb(24.0, 24.0, 24.0, 18.0),
+    })
+    let title_st = txt(mut v, 16.0, ui.FACE_BOLD, C_TEXT, 1.0)
+    let section_st = txt(mut v, 13.0, ui.FACE_SEMIBOLD, C_ACCENT, 1.0)
+    v.stack("sort_overlay", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+        v.rect("scrim", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { bg: .Some(black(0.40)) }) })
+        v.on_click(Msg.CloseSortFilter)
+        v.col("dialog_center", ui.Box {
+            w: .Fill,
+            h: .Fill,
+            align: .Center,
+            justify: .Center,
+            pad: pad_xy(24.0, 24.0),
+        }) { mut v =>
+            v.col("dialog", ui.Box { w: .Fixed(330.0), h: .Hug, style: dialog }) { mut v =>
+                v.text("title", "Sort and filter", title_st)
+                v.col("choices", ui.Box { w: .Fill, h: .Hug, gap: 4.0, pad: pad_lrtb(0.0, 0.0, 14.0, 4.0) }) { mut v =>
+                    v.col("sort_heading", ui.Box { w: .Fill, h: .Hug, pad: pad_lrtb(8.0, 8.0, 6.0, 6.0) }) { mut v =>
+                        v.text("label", "Sort", section_st)
+                    }
+                    let n_sorts = if library { 3u32 } else { 4u32 }
+                    let selected_sort = if library { s.state.library_sort } else { s.state.catalog_sort }
+                    let i = 0u32
+                    while i < n_sorts {
+                        let label = if library { library_sort_label(i) } else { catalog_sort_label(i) }
+                        let key = if i == 0u32 { "s0" } else if i == 1u32 { "s1" } else if i == 2u32 { "s2" } else { "s3" }
+                        dialog_choice_row(mut v, key, label, selected_sort == i, false,
+                            if library { Msg.SetLibrarySort(i) } else { Msg.SetCatalogSort(i) })
+                        i += 1u32
+                    }
+                    v.col("filter_heading", ui.Box { w: .Fill, h: .Hug, pad: pad_lrtb(8.0, 8.0, 12.0, 6.0) }) { mut v =>
+                        v.text("label", "Filters", section_st)
+                    }
+                    let n_filters = if library { 5u32 } else { 4u32 }
+                    let selected_filters = if library { s.state.library_filters } else { s.state.catalog_filters }
+                    let j = 0u32
+                    while j < n_filters {
+                        let label = if library { library_filter_label(j) } else { catalog_filter_label(j) }
+                        let key = if j == 0u32 { "f0" } else if j == 1u32 { "f1" } else if j == 2u32 { "f2" } else if j == 3u32 { "f3" } else { "f4" }
+                        dialog_choice_row(mut v, key, label, has_bit(selected_filters, 1u32 << j), true,
+                            if library { Msg.ToggleLibraryFilter(j) } else { Msg.ToggleCatalogFilter(j) })
+                        j += 1u32
+                    }
+                }
+                v.row("actions", ui.Box { w: .Fill, h: .Hug, align: .Center, justify: .End, gap: 8.0 }) { mut v =>
+                    let done_style = v.style(ui.Style {
+                        bg: .Some(ink(C_ACCENT)),
+                        pressed_bg: .Some(ink(0x53c483u32)),
+                        radius: 20.0,
+                        pad: pad_xy(24.0, 8.0),
+                        color: .Some(ink(C_ON_ACCENT)),
+                        font: ui.Font.sized(13.0, ui.FACE_SEMIBOLD),
+                    })
+                    v.button_box("done", "Done", .Hug, .Fixed(40.0), done_style, Msg.CloseSortFilter)
+                }
+            }
+        }
+    }
+}

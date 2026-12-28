@@ -1,0 +1,436 @@
+namespace opennow_android_blood
+
+fn store_bg(kind: u32) -> u32 {
+    if kind == 1u32 { 0x111111u32 }
+    else if kind == 2u32 { 0x2b62d9u32 }
+    else if kind == 3u32 { 0x006efcu32 }
+    else { 0x17324du32 }
+}
+
+fn store_badge(mut v: ui.View<Msg>, key: str, kind: u32, s: App, size: f32) {
+    let icon_sz = size * 19.0 / 34.0
+    let bg = v.style(ui.Style {
+        bg: .Some(col(store_bg(kind), 0.88)),
+        radius: size * 10.0 / 34.0,
+    })
+    v.row(key, ui.Box {
+        w: .Fixed(size),
+        h: .Fixed(size),
+        align: .Center,
+        justify: .Center,
+        style: bg,
+    }) { mut v =>
+        v.image("store_icon", ui.Size { w: icon_sz, h: icon_sz }, s.assets.art.stores[store_index(kind)])
+    }
+}
+
+fn detail_row_count(ix: u64) -> u64 {
+    let _ = ix
+    7u64
+}
+
+fn detail_label(row: u64) -> str {
+    match row {
+        0u64 => "Status",
+        1u64 => "Publisher",
+        2u64 => "Controls",
+        3u64 => "Features",
+        4u64 => "Rating",
+        5u64 => "Store",
+        _ => "App ID",
+    }
+}
+
+fn detail_value(ix: u64, row: u64) -> str {
+    match row {
+        0u64 => "Available",
+        1u64 => game_publisher(ix),
+        2u64 => game_controls(ix),
+        3u64 => game_features(ix),
+        4u64 => game_rating(ix),
+        5u64 => game_store_name(ix),
+        _ => game_app_id(ix),
+    }
+}
+
+fn genre_key(i: u64) -> str {
+    if i == 0u64 { "g0" } else if i == 1u64 { "g1" } else if i == 2u64 { "g2" } else if i == 3u64 { "g3" } else { "g4" }
+}
+
+fn owned_label(kind: u32) -> str {
+    if kind == 1u32 { "Owned on Epic Games" }
+    else if kind == 2u32 { "Owned on HoYoPlay" }
+    else if kind == 3u32 { "Owned on Ubisoft Connect" }
+    else { "Owned on Steam" }
+}
+
+fn ownership_row(mut v: ui.View<Msg>, ix: u64, s: App) {
+    let kind = game_store_kind(ix)
+    let chip = v.style(ui.Style {
+        bg: .Some(col(C_ACCENT, 0.16)),
+        radius: 14.0,
+        pad: pad_lrtb(10.0, 14.0, 8.0, 8.0),
+    })
+    let lbl = txt(mut v, 13.0, ui.FACE_SEMIBOLD, C_TEXT, 1.0)
+    v.col("ownership_wrap", ui.Box { w: .Fill, h: .Hug, align: .Start }) { mut v =>
+        v.row("ownership", ui.Box { w: .Hug, h: .Hug, align: .Center, gap: 8.0, style: chip }) { mut v =>
+            store_badge(mut v, "badge", kind, s, 34.0)
+            v.text("label", owned_label(kind), lbl)
+        }
+    }
+}
+
+fn genre_chips(mut v: ui.View<Msg>, ix: u64) {
+    let count = game_genre_count(ix)
+    if count == 0u64 { return }
+    let clip = v.style(ui.Style { clip_children: true })
+    let chip = v.style(ui.Style { bg: .Some(ink(C_ACCENT)), radius: 15.0, pad: pad_xy(14.0, 7.0) })
+    let lbl = txt(mut v, 13.0, ui.FACE_SEMIBOLD, C_ON_ACCENT, 1.0)
+    v.row("genres", ui.Box { w: .Fill, h: .Hug, gap: 7.0, style: clip }) { mut v =>
+        let i = 0u64
+        while i < count {
+            v.row(genre_key(i), ui.Box { w: .Hug, h: .Hug, align: .Center, style: chip }) { mut v =>
+                v.text("label", game_genre(ix, i), lbl)
+            }
+            i += 1u64
+        }
+    }
+}
+
+fn screenshot_card(mut v: ui.View<Msg>, key: str, img: ui.ImageId) {
+    let card = v.style(ui.Style { radius: 14.0, clip_children: true, bg: .Some(ink(0x000000u32)) })
+    let badge = v.style(ui.Style { bg: .Some(black(0.72)), radius: 10.0 })
+    v.stack(key, ui.Box { w: .Fixed(288.0), h: .Fixed(162.0), style: card }) { mut v =>
+        v.image("shot", ui.Size { w: 288.0, h: 162.0 }, img)
+        v.col("fs_anchor", ui.Box { w: .Fill, h: .Fill, justify: .End, align: .End, pad: pad_all(8.0) }) { mut v =>
+            v.row("fs_badge", ui.Box {
+                w: .Fixed(32.0),
+                h: .Fixed(32.0),
+                align: .Center,
+                justify: .Center,
+                style: badge,
+            }) { mut v =>
+                v.canvas_static("fs_icon", ui.Size { w: 20.0, h: 20.0 }, |mut c| {
+                    fullscreen_mark(mut c, 20.0, C_WHITE, 1.0)
+                })
+            }
+        }
+    }
+}
+
+fn screenshots_section(mut v: ui.View<Msg>, ix: u64, s: App) {
+    let clip = v.style(ui.Style { clip_children: true })
+    let title_st = txt(mut v, 16.0, ui.FACE_BOLD, C_TEXT, 1.0)
+    v.col("screenshots", ui.Box { w: .Fill, h: .Hug, gap: 9.0 }) { mut v =>
+        v.text("title", "Screenshots", title_st)
+        v.row("gallery", ui.Box { w: .Fill, h: .Hug, gap: 10.0, style: clip }) { mut v =>
+            screenshot_card(mut v, "shot0", s.assets.art.shots_a[ix])
+            screenshot_card(mut v, "shot1", s.assets.art.shots_b[ix])
+        }
+    }
+}
+
+fn description_card(mut v: ui.View<Msg>, ix: u64, expanded: bool) {
+    let card = v.style(ui.Style {
+        bg: .Some(ink(C_PANEL_ALT)),
+        radius: 14.0,
+        pad: pad_lrtb(12.0, 12.0, 10.0, 10.0),
+    })
+    let title_st = txt(mut v, 13.0, ui.FACE_BOLD, C_TEXT, 1.0)
+    let body_st = txt(mut v, 14.0, ui.FACE_REGULAR, C_TEXT, 1.0)
+    v.col("desc_card", ui.Box { w: .Fill, h: .Hug, gap: 8.0, style: card }) { mut v =>
+        v.row("desc_header", ui.Box { w: .Fill, h: .Hug, align: .Center }) { mut v =>
+            v.text_box("title", "Description", .Fill, .Hug, title_st)
+            v.row("toggle", ui.Box { w: .Fixed(36.0), h: .Fixed(36.0), align: .Center, justify: .Center }) { mut v =>
+                v.canvas_static("chev", ui.Size { w: 20.0, h: 20.0 }, |mut c| {
+                    if expanded { expand_more_mark(mut c, 20.0, C_ACCENT, 1.0) }
+                    else { chevron_mut(mut c, 20.0, C_ACCENT, 1.0, false) }
+                })
+            }
+        }
+        if expanded {
+            v.text_box("description", game_description(ix), .Fill, .Hug, body_st)
+        }
+    }
+    v.on_click(Msg.ToggleDetailsDesc)
+}
+
+fn detail_rows(mut v: ui.View<Msg>, ix: u64) {
+    let count = detail_row_count(ix)
+    let label_st = txt(mut v, 12.0, ui.FACE_REGULAR, C_MUTED, 1.0)
+    let value_st = txt(mut v, 12.0, ui.FACE_REGULAR, C_TEXT, 1.0)
+    v.col("detail_rows", ui.Box { w: .Fill, h: .Hug, gap: 4.0 }) { mut v =>
+        let i = 0u64
+        while i < count {
+            let top = if i == 0u64 { 24.0 } else { 6.0 }
+            let bot = if i + 1u64 == count { 24.0 } else { 6.0 }
+            let radii: Option<ui.CornerRadii> = Option.Some(ui.CornerRadii { tl: top, tr: top, br: bot, bl: bot })
+            let row_style = v.style(ui.Style { bg: .Some(ink(C_PANEL_ALT)), radii })
+            let key = if i == 0u64 { "r0" } else if i == 1u64 { "r1" } else if i == 2u64 { "r2" }
+                else if i == 3u64 { "r3" } else if i == 4u64 { "r4" } else if i == 5u64 { "r5" } else { "r6" }
+            v.row(key, ui.Box {
+                w: .Fill,
+                h: .Hug,
+                align: .Start,
+                gap: 12.0,
+                style: row_style,
+                pad: pad_lrtb(12.0, 12.0, 10.0, 10.0),
+            }) { mut v =>
+                v.text_box("label", detail_label(i), .Fixed(92.0), .Hug, label_st)
+                v.text_box("value", detail_value(ix, i), .Fill, .Hug, value_st)
+            }
+            i += 1u64
+        }
+    }
+}
+
+fn launch_options(mut v: ui.View<Msg>, ix: u64, s: App) {
+    let kind = game_store_kind(ix)
+    let lbl_muted = txt(mut v, 12.0, ui.FACE_BOLD, C_MUTED, 1.0)
+    let name_st = txt(mut v, 14.0, ui.FACE_SEMIBOLD, C_TEXT, 1.0)
+    let details_st = txt(mut v, 12.0, ui.FACE_REGULAR, C_MUTED, 1.0)
+    let row_style = v.style(ui.Style {
+        bg: .Some(col(C_ACCENT, 0.18)),
+        radii: .Some(ui.CornerRadii { tl: 24.0, tr: 24.0, br: 24.0, bl: 24.0 }),
+    })
+    v.col("launchers", ui.Box { w: .Fill, h: .Hug, gap: 4.0 }) { mut v =>
+        v.text("label", "Launchers", lbl_muted)
+        v.row("launcher_row", ui.Box {
+            w: .Fill,
+            h: .Hug,
+            align: .Center,
+            gap: 10.0,
+            style: row_style,
+            pad: pad_lrtb(12.0, 12.0, 10.0, 10.0),
+        }) { mut v =>
+            store_badge(mut v, "badge", kind, s, 34.0)
+            v.col("copy", ui.Box { w: .Fill, h: .Hug, gap: 1.0 }) { mut v =>
+                v.text("name", game_store_name(ix), name_st)
+                v.text_box("sub", "Default - Owned - Controller, Mouse and keyboard", .Fill, .Hug, details_st)
+            }
+        }
+    }
+}
+
+fn details_footer(mut v: ui.View<Msg>, s: App) {
+    let bar = v.style(ui.Style { bg: .Some(ink(C_PANEL)) })
+    let clear_style = v.style(ui.Style { opacity: 0.62 })
+    let more_bg = v.style(ui.Style { bg: .Some(black(0.58)), radius: 24.0 })
+    let play_bg = v.style(ui.Style { bg: .Some(ink(C_ACCENT)), radius: 28.0 })
+    let play_txt = txt(mut v, 16.0, ui.FACE_SEMIBOLD, 0x000000u32, 1.0)
+    v.col("footer_wrap", ui.Box { w: .Fill, h: .Hug, style: bar }) { mut v =>
+        v.row("footer", ui.Box {
+            w: .Fill,
+            h: .Hug,
+            align: .Center,
+            gap: 10.0,
+            pad: pad_lrtb(14.0, 14.0, 12.0, 12.0),
+        }) { mut v =>
+            v.row("dismiss", ui.Box { w: .Fixed(48.0), h: .Fixed(48.0), align: .Center, justify: .Center }) { mut v =>
+                v.image_styled("icon", ui.Size { w: 24.0, h: 24.0 }, s.assets.clear, clear_style)
+            }
+            v.on_click(Msg.CloseDetails)
+            v.row("more", ui.Box {
+                w: .Fixed(48.0),
+                h: .Fixed(48.0),
+                align: .Center,
+                justify: .Center,
+                style: more_bg,
+            }) { mut v =>
+                v.canvas_static("dots", ui.Size { w: 24.0, h: 24.0 }, |mut c| {
+                    more_mark(mut c, 24.0, C_TEXT)
+                })
+            }
+            v.on_click(Msg.ToggleDetailsMenu)
+            v.row("play", ui.Box {
+                w: .Fill,
+                h: .Fixed(56.0),
+                align: .Center,
+                justify: .Center,
+                gap: 8.0,
+                pad: pad_lrtb(18.0, 18.0, 0.0, 0.0),
+                style: play_bg,
+            }) { mut v =>
+                v.canvas_static("play_icon", ui.Size { w: 20.0, h: 20.0 }, |mut c| {
+                    play_mark(mut c, 20.0, 0x000000u32)
+                })
+                v.text("label", "Play", play_txt)
+            }
+            v.on_click(Msg.StartStream)
+        }
+    }
+}
+
+/// Game details bottom sheet (`GameDetailsSheet`): 92% height, rounded top, artwork, metadata and footer.
+pub fn details_sheet(mut v: ui.View<Msg>, s: App) {
+    let ix = s.state.details_game
+    if ix >= 12u64 { return }
+    let width = v.width()
+    let height = v.height()
+    let sheet_h = height * 0.92
+    let inner_w = width - 20.0
+    let art_h = width * 9.0 / 16.0 - 12.0
+    let art_frame = v.style(ui.Style {
+        radius: 28.0,
+        clip_children: true,
+        bg: .Some(ink(0x0e1317u32)),
+    })
+    let shade = v.style(ui.Style {
+        gradient: .Some(ui.Gradient { from: black(0.0), to: black(0.78), vertical: true }),
+    })
+    let title_st = txt(mut v, 24.0, ui.FACE_BOLD, C_TEXT, 1.0)
+    let pub_st = txt(mut v, 14.0, ui.FACE_REGULAR, C_TEXT, 0.88)
+    v.stack("details_overlay", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+        v.rect("scrim", ui.Box {
+            w: .Fill,
+            h: .Fill,
+            style: v.style(ui.Style { bg: .Some(black(0.72)) }),
+        })
+        v.on_click(Msg.CloseDetails)
+        v.col("sheet_anchor", ui.Box { w: .Fill, h: .Fill, justify: .End }) { mut v =>
+            let sheet_style = v.style(ui.Style {
+                bg: .Some(ink(C_PANEL)),
+                radii: top_radii(24.0),
+                clip_children: true,
+            })
+            v.col("sheet", ui.Box { w: .Fill, h: .Fixed(sheet_h), style: sheet_style }) { mut v =>
+                v.row("handle_row", ui.Box {
+                    w: .Fill,
+                    h: .Hug,
+                    align: .Center,
+                    justify: .Center,
+                    pad: pad_lrtb(0.0, 0.0, 12.0, 12.0),
+                }) { mut v =>
+                    v.rect("handle", ui.Box {
+                        w: .Fixed(34.0),
+                        h: .Fixed(4.0),
+                        style: v.style(ui.Style { bg: .Some(col(C_MUTED, 0.45)), radius: 2.0 }),
+                    })
+                }
+                v.scroll("details_scroll", ui.Box {
+                    w: .Fill,
+                    h: .Fill,
+                    style: v.style(ui.Style { clip_children: true }),
+                }) { mut v =>
+                    v.col("details_content", ui.Box {
+                        w: .Fill,
+                        h: .Hug,
+                        gap: 14.0,
+                        pad: pad_lrtb(0.0, 0.0, 0.0, 10.0),
+                    }) { mut v =>
+                        v.col("art_pad", ui.Box {
+                            w: .Fill,
+                            h: .Hug,
+                            pad: pad_lrtb(10.0, 10.0, 6.0, 6.0),
+                        }) { mut v =>
+                            v.stack("artwork", ui.Box {
+                                w: .Fill,
+                                h: .Fixed(art_h),
+                                style: art_frame,
+                            }) { mut v =>
+                                v.image("image", ui.Size { w: inner_w, h: art_h }, s.assets.art.wides[ix])
+                                v.rect("shade", ui.Box { w: .Fill, h: .Fill, style: shade })
+                                v.col("title_overlay", ui.Box {
+                                    w: .Fill,
+                                    h: .Fill,
+                                    gap: 3.0,
+                                    justify: .End,
+                                    pad: pad_lrtb(16.0, 16.0, 12.0, 14.0),
+                                }) { mut v =>
+                                    v.text("title", game_title(ix), title_st)
+                                    v.text("publisher", game_publisher(ix), pub_st)
+                                }
+                            }
+                            v.on_click(Msg.StartStream)
+                        }
+                        v.col("details_body", ui.Box {
+                            w: .Fill,
+                            h: .Hug,
+                            gap: 12.0,
+                            pad: pad_lrtb(18.0, 18.0, 0.0, 0.0),
+                        }) { mut v =>
+                            ownership_row(mut v, ix, s)
+                            genre_chips(mut v, ix)
+                            screenshots_section(mut v, ix, s)
+                            description_card(mut v, ix, s.state.details_desc_open)
+                            detail_rows(mut v, ix)
+                            launch_options(mut v, ix, s)
+                        }
+                    }
+                }
+                details_footer(mut v, s)
+            }
+            v.on_click(Msg.Noop)
+        }
+        if s.state.details_menu_open {
+            v.stack("details_menu_layer", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+                v.rect("menu_scrim", ui.Box {
+                    w: .Fill,
+                    h: .Fill,
+                    style: v.style(ui.Style { bg: .Some(black(0.01)) }),
+                })
+                v.on_click(Msg.ToggleDetailsMenu)
+                v.col("menu_anchor", ui.Box {
+                    w: .Fill,
+                    h: .Fill,
+                    align: .Start,
+                    justify: .End,
+                    pad: pad_lrtb(70.0, 0.0, 0.0, 84.0),
+                }) { mut v =>
+                    let menu = v.style(ui.Style {
+                        bg: .Some(ink(0x211f26u32)),
+                        radius: 8.0,
+                        pad: pad_lrtb(0.0, 0.0, 6.0, 6.0),
+                    })
+                    let favorite = has_bit(s.state.favorites, bit_at(ix))
+                    let label = if favorite { "Remove bookmark" } else { "Bookmark" }
+                    let item_lbl = txt(mut v, 14.0, ui.FACE_MEDIUM, C_TEXT, 1.0)
+                    v.col("actions_menu", ui.Box { w: .Fixed(214.0), h: .Hug, style: menu }) { mut v =>
+                        v.row("bookmark_item", ui.Box {
+                            w: .Fill,
+                            h: .Fixed(48.0),
+                            align: .Center,
+                            gap: 12.0,
+                            pad: pad_lrtb(12.0, 12.0, 0.0, 0.0),
+                        }) { mut v =>
+                            v.canvas_static("bookmark_icon", ui.Size { w: 20.0, h: 20.0 }, |mut c| {
+                                bookmark_mark(mut c, 20.0, if favorite { C_ACCENT } else { C_MUTED }, favorite, 1.0)
+                            })
+                            v.text("label", label, item_lbl)
+                        }
+                        v.on_click(Msg.ToggleFavorite(ix))
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Minimal stream surface: the full native stream transport is a separate migration boundary.
+pub fn stream_page(mut v: ui.View<Msg>, s: App) {
+    let ix = s.state.playing_game % 12u64
+    let root = v.style(ui.Style { bg: .Some(ink(0x000000u32)) })
+    let title_st = txt(mut v, 24.0, ui.FACE_BOLD, C_TEXT, 1.0)
+    let sub_st = txt(mut v, 14.0, ui.FACE_REGULAR, C_MUTED, 1.0)
+    let exit_style = v.style(ui.Style {
+        radius: 20.0,
+        border_w: 1.0,
+        border: .Some(col(C_MUTED, 0.55)),
+        pad: pad_xy(20.0, 8.0),
+        color: .Some(ink(C_TEXT)),
+        font: ui.Font.sized(13.0, ui.FACE_SEMIBOLD),
+    })
+    v.col("stream_root", ui.Box {
+        w: .Fill,
+        h: .Fill,
+        align: .Center,
+        justify: .Center,
+        gap: 12.0,
+        pad: pad_all(24.0),
+        style: root,
+    }) { mut v =>
+        v.text("title", game_title(ix), title_st)
+        v.text("status", "Preparing cloud session", sub_st)
+        v.button_box("exit_stream", "Exit stream", .Hug, .Fixed(40.0), exit_style, Msg.EndStream)
+    }
+}

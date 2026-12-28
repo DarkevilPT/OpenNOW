@@ -1,6 +1,15 @@
 namespace opennow_android_blood
 
-/// Uploaded bitmaps for the rasterised OpenNOW mark and the Android app's tab/control icons.
+/// Uploaded bitmaps for the Android app's tab/control icons and the generated catalogue artwork.
+@derive(Copy)
+pub struct Art {
+    pub posters: [ui.ImageId; 12] = [ui.ImageId.none(); 12]
+    pub wides: [ui.ImageId; 12] = [ui.ImageId.none(); 12]
+    pub shots_a: [ui.ImageId; 12] = [ui.ImageId.none(); 12]
+    pub shots_b: [ui.ImageId; 12] = [ui.ImageId.none(); 12]
+    pub stores: [ui.ImageId; 4] = [ui.ImageId.none(); 4]
+}
+
 @derive(Copy)
 pub struct Assets {
     pub logo: ui.ImageId = ui.ImageId.none()
@@ -13,6 +22,7 @@ pub struct Assets {
     pub clear: ui.ImageId = ui.ImageId.none()
     pub back: ui.ImageId = ui.ImageId.none()
     pub up: ui.ImageId = ui.ImageId.none()
+    pub art: Art = Art {}
     pub loaded: bool = false
 }
 
@@ -39,11 +49,15 @@ fn expand_rle(data: [u8], w: u64, h: u64) -> Vec<u8> {
 }
 
 fn upload(handle: u64, ix: u64) -> ui.ImageId needs { ui.WindowHost } {
-    let w = asset_w(ix)
-    let h = asset_h(ix)
+    let w = if ix < 10u64 { asset_w(ix) } else { art_w(ix) }
+    let h = if ix < 10u64 { asset_h(ix) } else { art_h(ix) }
     if w == 0u64 || h == 0u64 { return ui.ImageId.none() }
     let rle = std.bytes.Bytes.with_capacity(200000u64)
-    asset_rle_into(ix, mut rle)
+    if ix < 10u64 {
+        asset_rle_into(ix, mut rle)
+    } else {
+        art_rle_into(ix, mut rle)
+    }
     let rgba = expand_rle(rle.view_of(), w, h)
     let raw = ui.WindowHost.image(handle, 0u64, rgba.view_of(), w, h)
     if raw == 0u64 { return ui.ImageId.none() }
@@ -62,6 +76,19 @@ pub fn load_assets(handle: u64, mut a: Assets) -> Assets needs { ui.WindowHost }
     a.clear = upload(handle, ASSET_CLEAR)
     a.back = upload(handle, ASSET_BACK)
     a.up = upload(handle, ASSET_UP)
+    let i = 0u64
+    while i < 12u64 {
+        a.art.posters[i] = upload(handle, ART_POSTER_BASE + i)
+        a.art.wides[i] = upload(handle, ART_WIDE_BASE + i)
+        a.art.shots_a[i] = upload(handle, ART_SHOT_A_BASE + i)
+        a.art.shots_b[i] = upload(handle, ART_SHOT_B_BASE + i)
+        i += 1u64
+    }
+    let j = 0u64
+    while j < 4u64 {
+        a.art.stores[j] = upload(handle, ART_STORE_BASE + j)
+        j += 1u64
+    }
     a.loaded = true
     a
 }
@@ -74,5 +101,6 @@ pub fn load_fonts(handle: u64, loaded: bool) -> bool needs { ui.WindowHost } {
     let _ = ui.android.font(handle, ui.FACE_MEDIUM, "inter_variable.ttf", 500u16, false)
     let _ = ui.android.font(handle, ui.FACE_SEMIBOLD, "inter_variable.ttf", 600u16, false)
     let _ = ui.android.font(handle, ui.FACE_BOLD, "inter_variable.ttf", 700u16, false)
+    let _ = ui.android.font(handle, F_XBOLD, "inter_variable.ttf", 800u16, false)
     true
 }

@@ -2,16 +2,25 @@ namespace opennow_android_blood
 
 /// Palette lifted from the Android app's `OpenNowPalette` (ui/theme/Color.kt).
 pub const C_BG: u32 = 0x090b0du32
-pub const C_TOP_BAR: u32 = 0x0e1116u32
 pub const C_PANEL: u32 = 0x11161au32
 pub const C_PANEL_ALT: u32 = 0x171d22u32
+pub const C_ACCENT_SURFACE: u32 = 0x203430u32
 pub const C_TEXT: u32 = 0xeef3f5u32
 pub const C_MUTED: u32 = 0x98a4aau32
 pub const C_ACCENT: u32 = 0x6af0a0u32
+pub const C_ACCENT_SECONDARY: u32 = 0xf4fff7u32
 pub const C_ON_ACCENT: u32 = 0x08090cu32
 pub const C_NAV_PILL: u32 = 0x4a4458u32
 pub const C_TILE: u32 = 0x1c2a3au32
 pub const C_WHITE: u32 = 0xffffffffu32
+pub const C_DIALOG: u32 = 0x2b2930u32
+pub const C_MENU: u32 = 0x11161au32
+pub const C_ERROR_CONTAINER: u32 = 0x33181cu32
+pub const C_ON_ERROR_CONTAINER: u32 = 0xffffb8bfu32
+pub const C_STATUS_BAR: u32 = 0x0e1116u32
+
+/// ExtraBold Inter face registered by load_fonts for display typography.
+pub const F_XBOLD: u8 = 16u8
 
 pub fn col(rgb: u32, alpha: f32) -> ui.Color {
     ui.Color.from_rgb(rgb, alpha)
@@ -37,6 +46,13 @@ pub fn txt(mut v: ui.View<Msg>, size: f32, face: u8, rgb: u32, alpha: f32) -> ui
     })
 }
 
+pub fn txt_align(mut v: ui.View<Msg>, size: f32, face: u8, rgb: u32, alpha: f32, align: ui.TextAlign) -> ui.StyleId {
+    v.style(ui.Style {
+        font: ui.Font.aligned(size, face, align),
+        color: .Some(col(rgb, alpha)),
+    })
+}
+
 /// Filled rounded surface: Material 3 `Surface` with a panel fill.
 pub fn panel(mut v: ui.View<Msg>, rgb: u32, alpha: f32, radius: f32) -> ui.StyleId {
     v.style(ui.Style { bg: .Some(col(rgb, alpha)), radius })
@@ -52,4 +68,71 @@ pub fn pad_xy(x: f32, y: f32) -> ui.Insets {
 
 pub fn pad_lrtb(left: f32, right: f32, top: f32, bottom: f32) -> ui.Insets {
     ui.Insets { left, top, right, bottom }
+}
+
+pub fn top_radii(radius: f32) -> Option<ui.CornerRadii> {
+    .Some(ui.CornerRadii { tl: radius, tr: radius, br: 0.0, bl: 0.0 })
+}
+
+/// Simplified ASCII case-insensitive substring test used by catalog and settings search.
+pub fn contains_ci(hay: str, needle: str) -> bool {
+    let n = needle.len
+    let h = hay.len
+    if n == 0u64 { return true }
+    if n > h { return false }
+    let i = 0u64
+    while i + n <= h {
+        let j = 0u64
+        let ok = true
+        while j < n {
+            if !eq_ci(hay.byte(i + j), needle.byte(j)) {
+                ok = false
+                break
+            }
+            j += 1u64
+        }
+        if ok { return true }
+        i += 1u64
+    }
+    false
+}
+
+fn lower_byte(c: u8) -> u8 {
+    if c >= 65u8 && c <= 90u8 { c + 32u8 } else { c }
+}
+
+fn eq_ci(a: u8, b: u8) -> bool {
+    lower_byte(a) == lower_byte(b)
+}
+
+pub fn trim_space(s: str) -> str {
+    let a = 0u64
+    let b = s.len
+    while a < b && is_space(s.byte(a)) { a += 1u64 }
+    while b > a && is_space(s.byte(b - 1u64)) { b -= 1u64 }
+    if a == 0u64 && b == s.len { return s.clone() }
+    s[a..b]
+}
+
+fn is_space(c: u8) -> bool {
+    c == 32u8 || c == 9u8 || c == 10u8 || c == 13u8
+}
+
+pub fn static_count_label(n: u64) -> str {
+    match n {
+        0u64 => "0 games",
+        1u64 => "1 game",
+        2u64 => "2 games",
+        3u64 => "3 games",
+        4u64 => "4 games",
+        5u64 => "5 games",
+        6u64 => "6 games",
+        7u64 => "7 games",
+        8u64 => "8 games",
+        9u64 => "9 games",
+        10u64 => "10 games",
+        11u64 => "11 games",
+        12u64 => "12 games",
+        _ => "games",
+    }
 }

@@ -1,0 +1,451 @@
+namespace opennow_android_blood
+
+/// Built-in showcase catalogue standing in for the GeForce NOW shelves while the provider
+/// service is ported. Artwork is generated for this Blood build; metadata mirrors the Android
+/// demo presentation's layout and fields.
+pub fn game_title(ix: u64) -> str {
+    match ix {
+        0u64 => "Enshrouded"
+        1u64 => "Fortnite"
+        2u64 => "Marvel Rivals"
+        3u64 => "Honkai: Star Rail"
+        4u64 => "Manor Lords"
+        5u64 => "Rainbow Six Siege"
+        6u64 => "Genshin Impact"
+        7u64 => "Dota 2"
+        8u64 => "Warframe"
+        9u64 => "Rocket League"
+        10u64 => "Destiny 2"
+        11u64 => "Apex Legends"
+        _ => "OpenNOW"
+    }
+}
+
+pub fn game_studio(ix: u64) -> str {
+    match ix {
+        0u64 => "Keen Games GmbH"
+        1u64 => "Epic Games"
+        2u64 => "NetEase Games"
+        3u64 => "HoYoverse"
+        4u64 => "Hooded Horse"
+        5u64 => "Ubisoft"
+        6u64 => "HoYoverse"
+        7u64 => "Valve"
+        8u64 => "Digital Extremes"
+        9u64 => "Psyonix"
+        10u64 => "Bungie"
+        11u64 => "Respawn"
+        _ => "OpenNOW"
+    }
+}
+
+pub fn game_description(ix: u64) -> str {
+    match ix {
+        0u64 => "A co-op survival action RPG set in the sprawling, corrupted realm of Embervale. Craft, build, and explore a world shrouded in ancient magic."
+        1u64 => "Drop in, squad up, and compete in a fast-paced battle royale where every match writes its own story. Build, fight, and outlast the storm."
+        2u64 => "Team up as iconic Marvel heroes and villains in explosive 6v6 team-based firefights that reshape the battlefield in real time."
+        3u64 => "Board the Astral Express and travel across glittering worlds in a turn-based sci-fi RPG packed with sharp storytelling and tactical combat."
+        4u64 => "Lead a medieval settlement from a modest camp to a thriving town. Balance resources, trade, and warfare in a living feudal landscape."
+        5u64 => "Master tactical destruction and close-quarters team play in a tense 5v5 shooter where every wall can become a doorway."
+        6u64 => "Explore the vast world of Teyvat and uncover its elemental mysteries in a lush open-world action RPG filled with unforgettable companions."
+        7u64 => "Join a team of five heroes and clash in deep, ever-evolving multiplayer battles of strategy, teamwork, and precise timing."
+        8u64 => "Become a Tenno and wield devastating Warframes in a fluid sci-fi action game defined by speed, style, and cooperative missions."
+        9u64 => "Rocket-powered cars meet fast-paced football in a high-flying arcade sport where aerial control and timing win matches."
+        10u64 => "Venture across the solar system as a Guardian in a cinematic sci-fi shooter with cooperative raids, exotic loot, and deep lore."
+        11u64 => "Choose a Legend and drop into a squad-based battle royale built around movement, teamwork, and decisive hero abilities."
+        _ => "Cloud gaming title."
+    }
+}
+
+pub fn game_store_kind(ix: u64) -> u32 {
+    match ix {
+        1u64 => 1u32
+        3u64 => 2u32
+        5u64 => 3u32
+        6u64 => 2u32
+        9u64 => 1u32
+        _ => 0u32
+    }
+}
+
+/// 0 Steam, 1 Epic Games, 2 HoYoPlay, 3 Ubisoft Connect.
+pub fn store_index(kind: u32) -> u64 {
+    if kind == 1u32 { 1u64 } else if kind == 2u32 { 2u64 } else if kind == 3u32 { 3u64 } else { 0u64 }
+}
+
+pub fn store_name(kind: u32) -> str {
+    if kind == 1u32 { "Epic Games" }
+    else if kind == 2u32 { "HoYoPlay" }
+    else if kind == 3u32 { "Ubisoft Connect" }
+    else { "Steam" }
+}
+
+pub fn game_store_name(ix: u64) -> str {
+    store_name(game_store_kind(ix))
+}
+
+pub fn game_publisher(ix: u64) -> str {
+    game_studio(ix)
+}
+
+pub fn game_genre_count(ix: u64) -> u64 {
+    match ix {
+        0u64 => 4u64
+        1u64 => 3u64
+        2u64 => 3u64
+        3u64 => 4u64
+        4u64 => 3u64
+        5u64 => 3u64
+        6u64 => 4u64
+        7u64 => 3u64
+        8u64 => 3u64
+        9u64 => 3u64
+        10u64 => 4u64
+        11u64 => 3u64
+        _ => 0u64
+    }
+}
+
+pub fn game_genre(ix: u64, j: u64) -> str {
+    match ix {
+        0u64 => match j { 0u64 => "Action", 1u64 => "Survival", 2u64 => "RPG", _ => "Open World" },
+        1u64 => match j { 0u64 => "Battle Royale", 1u64 => "Shooter", _ => "Multiplayer" },
+        2u64 => match j { 0u64 => "Hero Shooter", 1u64 => "Action", _ => "Multiplayer" },
+        3u64 => match j { 0u64 => "RPG", 1u64 => "Turn-Based", 2u64 => "Sci-Fi", _ => "Adventure" },
+        4u64 => match j { 0u64 => "Strategy", 1u64 => "City Builder", _ => "Medieval" },
+        5u64 => match j { 0u64 => "FPS", 1u64 => "Tactical", _ => "Multiplayer" },
+        6u64 => match j { 0u64 => "Action RPG", 1u64 => "Open World", 2u64 => "Adventure", _ => "Fantasy" },
+        7u64 => match j { 0u64 => "MOBA", 1u64 => "Strategy", _ => "Multiplayer" },
+        8u64 => match j { 0u64 => "Action RPG", 1u64 => "Sci-Fi", _ => "Multiplayer" },
+        9u64 => match j { 0u64 => "Sports", 1u64 => "Arcade", _ => "Multiplayer" },
+        10u64 => match j { 0u64 => "FPS", 1u64 => "MMO", 2u64 => "Sci-Fi", _ => "Action" },
+        11u64 => match j { 0u64 => "Battle Royale", 1u64 => "FPS", _ => "Multiplayer" },
+        _ => "",
+    }
+}
+
+pub fn game_controls(ix: u64) -> str {
+    if game_touch(ix) { "Controller, Mouse and keyboard, Touch controls" } else { "Controller, Mouse and keyboard" }
+}
+
+pub fn game_features(ix: u64) -> str {
+    match ix {
+        0u64 => "Single-player, Multiplayer, Co-op, Cloud saves",
+        1u64 => "Multiplayer, Cross-platform, Free to play",
+        2u64 => "Multiplayer, Cross-platform, Free to play",
+        3u64 => "Single-player, Controller, Cloud saves",
+        4u64 => "Single-player, Strategy, Early access",
+        5u64 => "Multiplayer, Competitive, Tactical",
+        6u64 => "Single-player, Co-op, Open world",
+        7u64 => "Multiplayer, Competitive, Free to play",
+        8u64 => "Multiplayer, Co-op, Free to play",
+        9u64 => "Multiplayer, Competitive, Cross-platform",
+        10u64 => "Multiplayer, Co-op, Free to play",
+        11u64 => "Multiplayer, Competitive, Free to play",
+        _ => "",
+    }
+}
+
+pub fn game_rating(ix: u64) -> str {
+    match ix {
+        0u64 => "ESRB T",
+        1u64 => "ESRB T",
+        2u64 => "ESRB T",
+        3u64 => "ESRB T",
+        4u64 => "ESRB E10+",
+        5u64 => "ESRB M",
+        6u64 => "ESRB T",
+        7u64 => "ESRB T",
+        8u64 => "ESRB M",
+        9u64 => "ESRB E",
+        10u64 => "ESRB T",
+        11u64 => "ESRB T",
+        _ => "ESRB T",
+    }
+}
+
+pub fn game_app_id(ix: u64) -> str {
+    match ix {
+        0u64 => "10001", 1u64 => "10002", 2u64 => "10003", 3u64 => "10004",
+        4u64 => "10005", 5u64 => "10006", 6u64 => "10007", 7u64 => "10008",
+        8u64 => "10009", 9u64 => "10010", 10u64 => "10011", 11u64 => "10012",
+        _ => "10000",
+    }
+}
+
+pub fn game_touch(ix: u64) -> bool {
+    match ix {
+        1u64 => true, 2u64 => true, 3u64 => true, 6u64 => true,
+        9u64 => true, 11u64 => true, _ => false,
+    }
+}
+
+pub fn game_multiplayer(ix: u64) -> bool {
+    match ix {
+        1u64 => true, 2u64 => true, 5u64 => true, 7u64 => true,
+        8u64 => true, 9u64 => true, 10u64 => true, 11u64 => true, _ => false,
+    }
+}
+
+pub fn game_free(ix: u64) -> bool {
+    match ix {
+        1u64 => true, 3u64 => true, 6u64 => true, 7u64 => true,
+        8u64 => true, 9u64 => true, 10u64 => true, 11u64 => true, _ => false,
+    }
+}
+
+pub fn hero_game(hero: u64) -> u64 {
+    match hero {
+        0u64 => 0u64,
+        1u64 => 3u64,
+        2u64 => 1u64,
+        3u64 => 4u64,
+        _ => 2u64,
+    }
+}
+
+pub fn continue_game(i: u64) -> u64 {
+    if i == 0u64 { 1u64 } else if i == 1u64 { 3u64 } else { 4u64 }
+}
+
+pub fn queue_game(i: u64) -> u64 {
+    if i == 0u64 { 2u64 } else if i == 1u64 { 5u64 } else if i == 2u64 { 6u64 } else { 7u64 }
+}
+
+pub fn in_continue_or_queue(ix: u64) -> bool {
+    ix == 1u64 || ix == 3u64 || ix == 4u64 || ix == 2u64 || ix == 5u64 || ix == 6u64 || ix == 7u64
+}
+
+pub fn query_matches(ix: u64, query: str) -> bool {
+    let q = trim_space(query)
+    if q.len == 0u64 { return true }
+    if contains_ci(game_title(ix), q) { return true }
+    if contains_ci(game_studio(ix), q) { return true }
+    if contains_ci(game_store_name(ix), q) { return true }
+    if contains_ci(game_description(ix), q) { return true }
+    let j = 0u64
+    let n = game_genre_count(ix)
+    while j < n {
+        if contains_ci(game_genre(ix, j), q) { return true }
+        j += 1u64
+    }
+    false
+}
+
+pub fn catalog_filter_matches(ix: u64, filters: u32) -> bool {
+    if has_bit(filters, bit_at(0u64)) && !game_touch(ix) { return false }
+    if has_bit(filters, bit_at(1u64)) && !game_multiplayer(ix) { return false }
+    if has_bit(filters, bit_at(2u64)) { let _ = ix }
+    if has_bit(filters, bit_at(3u64)) && !game_free(ix) { return false }
+    true
+}
+
+pub fn library_filter_matches(ix: u64, filters: u32) -> bool {
+    if filters == 0u32 { return true }
+    if has_bit(filters, bit_at(0u64)) && !game_touch(ix) { return false }
+    let kind = game_store_kind(ix)
+    let any_store = has_bit(filters, bit_at(1u64)) || has_bit(filters, bit_at(2u64)) ||
+        has_bit(filters, bit_at(3u64)) || has_bit(filters, bit_at(4u64))
+    if any_store {
+        let ok = (kind == 1u32 && has_bit(filters, bit_at(1u64))) ||
+            (kind == 2u32 && has_bit(filters, bit_at(2u64))) ||
+            (kind == 0u32 && has_bit(filters, bit_at(3u64))) ||
+            (kind == 3u32 && has_bit(filters, bit_at(4u64)))
+        if !ok { return false }
+    }
+    true
+}
+
+pub fn catalog_order(sort: u32, pos: u64) -> u64 {
+    if sort == 1u32 {
+        match pos {
+            0u64 => 0u64, 1u64 => 3u64, 2u64 => 1u64, 3u64 => 4u64, 4u64 => 2u64, 5u64 => 6u64,
+            6u64 => 5u64, 7u64 => 8u64, 8u64 => 9u64, 9u64 => 10u64, 10u64 => 7u64, _ => 11u64,
+        }
+    } else if sort == 2u32 {
+        match pos {
+            0u64 => 11u64, 1u64 => 10u64, 2u64 => 7u64, 3u64 => 0u64, 4u64 => 1u64, 5u64 => 6u64,
+            6u64 => 3u64, 7u64 => 4u64, 8u64 => 2u64, 9u64 => 5u64, 10u64 => 9u64, _ => 8u64,
+        }
+    } else if sort == 3u32 {
+        match pos {
+            0u64 => 1u64, 1u64 => 3u64, 2u64 => 4u64, 3u64 => 2u64, 4u64 => 5u64, 5u64 => 6u64,
+            6u64 => 0u64, 7u64 => 7u64, 8u64 => 8u64, 9u64 => 9u64, 10u64 => 10u64, _ => 11u64,
+        }
+    } else {
+        pos % 12u64
+    }
+}
+
+pub fn library_order(sort: u32, pos: u64) -> u64 {
+    if sort == 1u32 {
+        match pos {
+            0u64 => 1u64, 1u64 => 3u64, 2u64 => 4u64, 3u64 => 2u64, 4u64 => 5u64, 5u64 => 6u64,
+            6u64 => 0u64, 7u64 => 7u64, 8u64 => 8u64, 9u64 => 9u64, 10u64 => 10u64, _ => 11u64,
+        }
+    } else if sort == 2u32 {
+        catalog_order(2u32, pos)
+    } else {
+        pos % 12u64
+    }
+}
+
+pub fn catalog_result_count(s: State, query: str) -> u64 {
+    let n = 0u64
+    let i = 0u64
+    while i < 12u64 {
+        let ix = catalog_order(s.catalog_sort, i)
+        if query_matches(ix, query) && catalog_filter_matches(ix, s.catalog_filters) {
+            n += 1u64
+        }
+        i += 1u64
+    }
+    n
+}
+
+pub fn catalog_result_at(s: State, query: str, k: u64) -> u64 {
+    let seen = 0u64
+    let i = 0u64
+    while i < 12u64 {
+        let ix = catalog_order(s.catalog_sort, i)
+        if query_matches(ix, query) && catalog_filter_matches(ix, s.catalog_filters) {
+            if seen == k { return ix }
+            seen += 1u64
+        }
+        i += 1u64
+    }
+    0u64
+}
+
+pub fn library_result_count(s: State, query: str) -> u64 {
+    let n = 0u64
+    let i = 0u64
+    while i < 12u64 {
+        let ix = library_order(s.library_sort, i)
+        if query_matches(ix, query) && library_filter_matches(ix, s.library_filters) {
+            n += 1u64
+        }
+        i += 1u64
+    }
+    n
+}
+
+pub fn library_result_at(s: State, query: str, k: u64) -> u64 {
+    let seen = 0u64
+    let i = 0u64
+    while i < 12u64 {
+        let ix = library_order(s.library_sort, i)
+        if query_matches(ix, query) && library_filter_matches(ix, s.library_filters) {
+            if seen == k { return ix }
+            seen += 1u64
+        }
+        i += 1u64
+    }
+    0u64
+}
+
+pub fn catalog_sort_label(i: u32) -> str {
+    match i {
+        1u32 => "New games added",
+        2u32 => "Title A-Z",
+        3u32 => "Last played",
+        _ => "Popular",
+    }
+}
+
+pub fn library_sort_label(i: u32) -> str {
+    match i {
+        1u32 => "Recently played",
+        2u32 => "Title A-Z",
+        _ => "Library order",
+    }
+}
+
+pub fn catalog_filter_label(i: u32) -> str {
+    match i {
+        0u32 => "Mobile touch controls",
+        1u32 => "Multiplayer",
+        2u32 => "Controller",
+        _ => "Free to play",
+    }
+}
+
+pub fn library_filter_label(i: u32) -> str {
+    match i {
+        0u32 => "Mobile touch controls",
+        1u32 => "Epic Games",
+        2u32 => "HoYoPlay",
+        3u32 => "Steam",
+        _ => "Ubisoft Connect",
+    }
+}
+
+/// Finds the kth favorite game not already visible in Continue playing / In queue.
+pub fn favorite_result_count(fav_bits: u32) -> u64 {
+    let n = 0u64
+    let i = 0u64
+    while i < 12u64 {
+        if has_bit(fav_bits, bit_at(i)) && !in_continue_or_queue(i) { n += 1u64 }
+        i += 1u64
+    }
+    n
+}
+
+pub fn favorite_result_at(fav_bits: u32, k: u64) -> u64 {
+    let seen = 0u64
+    let i = 0u64
+    while i < 12u64 {
+        if has_bit(fav_bits, bit_at(i)) && !in_continue_or_queue(i) {
+            if seen == k { return i }
+            seen += 1u64
+        }
+        i += 1u64
+    }
+    0u64
+}
+
+pub fn settings_category_title(cat: i32) -> str {
+    match cat {
+        0i32 => "General",
+        1i32 => "App updates",
+        2i32 => "Stream",
+        3i32 => "Recording",
+        4i32 => "On-screen controls",
+        5i32 => "Overlay",
+        6i32 => "Input",
+        7i32 => "Interface",
+        8i32 => "Account",
+        9i32 => "Bug reports",
+        10i32 => "Request Game",
+        11i32 => "Test Network",
+        12i32 => "TV pairing",
+        13i32 => "Advanced",
+        14i32 => "Changelogs",
+        15i32 => "About",
+        16i32 => "Developer options",
+        _ => "",
+    }
+}
+
+pub fn settings_category_summary(cat: i32) -> str {
+    match cat {
+        0i32 => "Updates, privacy, and app data",
+        1i32 => "Check for updates and view the installed version",
+        2i32 => "Resolution, FPS, codec, HDR, proxy",
+        3i32 => "Video bitrate, frame rate, and sharpness",
+        4i32 => "Gamepad, keyboard & mouse buttons, layouts and appearance",
+        5i32 => "Performance monitor, placement and alerts",
+        6i32 => "Microphone, mouse, keyboard, touch controls, rumble",
+        7i32 => "Appearance, library, status bar, and sounds",
+        8i32 => "Sign-in, TV pairing, storage, connected stores",
+        9i32 => "Track reports and reply to the release team",
+        10i32 => "How to suggest a game to NVIDIA",
+        11i32 => "Check your connection and compare server ping",
+        12i32 => "Scan a QR code or find a TV on your network",
+        13i32 => "Advanced options, experiments, diagnostics, and logs",
+        14i32 => "Release notes by version",
+        15i32 => "Version, credits, and support",
+        16i32 => "Reset flows, inspect the runtime, and rebuild local state",
+        _ => "",
+    }
+}

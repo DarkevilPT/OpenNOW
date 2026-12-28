@@ -1,8 +1,8 @@
 namespace opennow_android_blood
 
-@derive(Copy)
 pub struct App {
     pub state: State = State {}
+    pub search: ui.TextField = ui.TextField {}
     pub assets: Assets = Assets {}
 }
 
@@ -12,25 +12,39 @@ struct Runtime {
     surface: ui.android.Surface<Msg>
 }
 
-/// Root composition: login screen, or the tabbed shell with the page below the app bar.
+/// Root composition: login screen, stream surface, or the tabbed shell with modal overlays.
 pub fn draw_app(mut v: ui.View<Msg>, s: App) {
     if !s.state.signed_in {
         login_page(mut v, s)
         return
     }
+    if s.state.page == .Stream {
+        stream_page(mut v, s)
+        return
+    }
     let root = v.style(ui.Style { bg: .Some(ink(C_BG)) })
-    v.col("shell", ui.Box { w: .Fill, h: .Fill, gap: 0.0, style: root }) { mut v =>
-        top_bar(mut v, s)
-        v.col("page", ui.Box { w: .Fill, h: .Fill, gap: 0.0 }) { mut v =>
-            match s.state.page {
-                .Home => store_page(mut v, s)
-                .Search => search_page(mut v, s)
-                .Library => library_page(mut v, s)
-                .Settings => settings_page(mut v, s)
-                .Stream => store_page(mut v, s)
+    v.stack("shell_root", ui.Box { w: .Fill, h: .Fill, style: root }) { mut v =>
+        v.col("shell_main", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+            top_bar(mut v, s)
+            v.col("page", ui.Box { w: .Fill, h: .Fill, gap: 0.0 }) { mut v =>
+                match s.state.page {
+                    .Home => store_page(mut v, s)
+                    .Library => library_page(mut v, s)
+                    .Settings => settings_page(mut v, s)
+                    .Stream => ()
+                }
+            }
+            if s.state.details_game == NO_GAME {
+                bottom_nav(mut v, s)
             }
         }
-        bottom_nav(mut v, s)
+        if s.state.details_game != NO_GAME {
+            details_sheet(mut v, s)
+        } else if s.state.sort_filter_open {
+            sort_filter_dialog(mut v, s)
+        } else if s.state.profile_menu_open {
+            profile_menu_overlay(mut v, s)
+        }
     }
 }
 
@@ -39,7 +53,42 @@ fn draw(s: App, mut v: ui.View<Msg>) {
 }
 
 fn on(mut s: App, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> from {} {
-    s.state = update(mut s.state, msg)
+    match msg {
+        .SearchChanged { change } => {
+            let _ = s.search.apply_change(change)
+            if s.search.value.len() == 0u64 { s.state.search_open = false }
+        }
+        .ClearSearch => {
+            s.search.set("")
+            s.state = update(mut s.state, .ClearSearch)
+        }
+        .Navigate(page) => {
+            s.search.set("")
+            s.state = update(mut s.state, .Navigate(page))
+        }
+        .SignOut => {
+            s.search.set("")
+            s.state = update(mut s.state, .SignOut)
+        }
+        .SignIn => {
+            s.search.set("")
+            s.state = update(mut s.state, .SignIn)
+        }
+        .OpenSettingsCategory(cat) => {
+            s.search.set("")
+            s.state = update(mut s.state, .OpenSettingsCategory(cat))
+        }
+        .SettingsBack => {
+            s.search.set("")
+            s.state = update(mut s.state, .SettingsBack)
+        }
+        .OpenGame(ix) => {
+            s.state = update(mut s.state, .OpenGame(ix))
+        }
+        other => {
+            s.state = update(mut s.state, other)
+        }
+    }
     move cmds
 }
 
